@@ -1,9 +1,22 @@
 {
   "name": "galaux-monorepo",
+  "version": "1.0.0",
   "private": true,
+  "description": "Galaux Monorepo (Backend, Frontend, Launcher)",
   "workspaces": [
     "galaux",
+    "galaux/front",
     "launcher",
     "packages/*"
-  ]
+  ],
+  "scripts": {
+    "build:types": "npm run build --workspace=@galaux/core-types",
+    "dev:backend": "npm run start:dev --workspace=galaux",
+    "dev:front": "npm run dev --workspace=galaux/front",
+    "dev:launcher": "npm run dev --workspace=launcher",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:front\" \"npm run dev:launcher\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
 }
