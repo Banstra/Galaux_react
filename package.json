@@ -1,6 +1,9 @@
 {
-  "dependencies": {
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
-  }
+  "name": "galaux-monorepo",
+  "private": true,
+  "workspaces": [
+    "galaux",
+    "launcher",
+    "packages/*"
+  ]
 }
