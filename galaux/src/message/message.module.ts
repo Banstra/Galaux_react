@@ -1,16 +1,16 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { MessageEntity } from '../typeorm/entities/Message.entity';
-import { UserEntity } from '../typeorm/entities/User.entity';
+import { MessagesEntity } from '../typeorm/entities/Messages.entity';
+import { UsersEntity } from '../typeorm/entities/Users.entity';
 
-import { MessageService } from '../message/service/message.service';
+import { MessageService } from './service/message.service';
 import { MessageController } from './controller/message.controller';
 
 @Module({
   imports: [
 
-    TypeOrmModule.forFeature([MessageEntity, UserEntity]),
+    TypeOrmModule.forFeature([MessagesEntity, UsersEntity]),
   ],
   providers: [MessageService],
   controllers: [MessageController],

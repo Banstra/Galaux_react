@@ -3,32 +3,32 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  FriendshipEntity,
-  FriendshipStatus,
-} from '../../typeorm/entities/Friendship.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { UserEntity } from '../../typeorm/entities/User.entity';
+import { FriendshipsEntity } from '../../typeorm/entities/Friendships.entity';
+import { UsersEntity } from '../../typeorm/entities/Users.entity';
+import { FriendshipStatus } from '@galaux/core-types';
 
 @Injectable()
 export class FriendshipService {
   constructor(
-    @InjectRepository(FriendshipEntity)
-    private friendshipRepo: Repository<FriendshipEntity>,
-    @InjectRepository(UserEntity)
-    private userRepo: Repository<UserEntity>,
-  ) { }
+    @InjectRepository(FriendshipsEntity)
+    private friendshipRepo: Repository<FriendshipsEntity>,
+    @InjectRepository(UsersEntity)
+    private userRepo: Repository<UsersEntity>,
+  ) {}
 
-  async deleteFriend(userId: number, friendId: number) {
+  async deleteFriend(userId: string, friendId: string) {
     if (userId === friendId) {
-      throw new BadRequestException('You cannot delete yourself from friends list');
+      throw new BadRequestException(
+        'You cannot delete yourself from friends list',
+      );
     }
 
     const existing = await this.friendshipRepo.findOne({
       where: [
-        { requester: { id: userId }, addressee: { id: friendId } },
-        { requester: { id: friendId }, addressee: { id: userId } },
+        { requesterId: userId, addresseeId: friendId },
+        { requesterId: friendId, addresseeId: userId },
       ],
     });
 
@@ -40,21 +40,19 @@ export class FriendshipService {
       throw new BadRequestException('You are not friends yet');
     }
 
-
     await this.friendshipRepo.remove(existing);
-
     return { message: 'Friend deleted successfully' };
   }
 
-  async sendRequest(requesterId: number, addresseeId: number) {
+  async sendRequest(requesterId: string, addresseeId: string) {
     if (requesterId === addresseeId) {
       throw new BadRequestException('You cannot friend yourself');
     }
 
     const existing = await this.friendshipRepo.findOne({
       where: [
-        { requester: { id: requesterId }, addressee: { id: addresseeId } },
-        { requester: { id: addresseeId }, addressee: { id: requesterId } },
+        { requesterId: requesterId, addresseeId: addresseeId },
+        { requesterId: addresseeId, addresseeId: requesterId },
       ],
     });
 
@@ -81,30 +79,31 @@ export class FriendshipService {
     }
 
     const friendship = this.friendshipRepo.create({
-      requester,
-      addressee,
+      requester: requester,
+      addressee: addressee,
       status: FriendshipStatus.PENDING,
     });
     return this.friendshipRepo.save(friendship);
   }
 
   async updateStatus(
-    requesterId: number,
-    addresseeId: number,
+    requesterId: string,
+    addresseeId: string,
     status: FriendshipStatus,
   ) {
     const friendship = await this.friendshipRepo.findOne({
-      where: { requester: { id: requesterId }, addressee: { id: addresseeId } },
+      where: { requesterId, addresseeId },
     });
 
-    if (!friendship)
+    if (!friendship) {
       throw new NotFoundException('Friendship request not found');
+    }
 
     friendship.status = status;
     return this.friendshipRepo.save(friendship);
   }
 
-  async getFriends(userId: number, page = 1, limit = 20) {
+  async getFriends(userId: string, page = 1, limit = 20) {
     const friendships = await this.friendshipRepo
       .createQueryBuilder('friendship')
       .innerJoinAndSelect('friendship.requester', 'requester')
@@ -112,7 +111,10 @@ export class FriendshipService {
       .where('friendship.status = :status', {
         status: FriendshipStatus.ACCEPTED,
       })
-      .andWhere('requester.id = :userId OR addressee.id = :userId', { userId })
+      .andWhere(
+        '(friendship.requesterId = :userId OR friendship.addresseeId = :userId)',
+        { userId },
+      )
       .skip((page - 1) * limit)
       .take(limit)
       .getMany();

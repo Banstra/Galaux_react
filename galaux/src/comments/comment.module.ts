@@ -1,14 +1,14 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CommentController } from '../comments/controller/comment.controller';
-import { CommentService } from '../comments/service/comment.service';
-import { CommentEntity } from '../typeorm/entities/Comment.entity';
-import { PostEntity } from '../typeorm/entities/Post.entity';
-import { UserEntity } from '../typeorm/entities/User.entity';
+import { CommentController } from './controller/comment.controller';
+import { CommentService } from './service/comment.service';
+import { CommentsEntity } from '../typeorm/entities/Comments.entity';
+import { PostsEntity } from '../typeorm/entities/Posts.entity';
+import { UsersEntity } from '../typeorm/entities/Users.entity';
 
 @Module({
     imports: [
-        TypeOrmModule.forFeature([CommentEntity, PostEntity, UserEntity]),
+        TypeOrmModule.forFeature([CommentsEntity, PostsEntity, UsersEntity]),
     ],
     controllers: [CommentController],
     providers: [CommentService],
