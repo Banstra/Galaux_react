@@ -1,12 +1,23 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty } from '@nestjs/swagger';
+import * as coreTypes from '@galaux/core-types';
+import { UserResponseDto } from './UserResponse.dto';
 
-export class LoginResponseDto {
-    @ApiProperty({ example: 1 })
-    id: number;
+export class LoginResponseDto implements coreTypes.AuthResponseDto {
+  @ApiProperty({
+    example: 'eyJhbGciOiJIUzI1NiIs...',
+    description: 'JWT токен доступа',
+  })
+  accessToken: string;
 
-    @ApiProperty({ example: 'testUser123' })
-    username: string;
+  @ApiProperty({
+    example: 'eyJhbGciOiJIUzI1NiIs...',
+    description: 'JWT токен обновления',
+  })
+  refreshToken: string;
 
-    @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIs...' })
-    access_token: string;
+  @ApiProperty({
+    description: 'Данные авторизованного пользователя',
+    type: () => UserResponseDto,
+  })
+  user: coreTypes.UserDto;
 }

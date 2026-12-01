@@ -1,14 +1,110 @@
-export enum UserRole {
-    PLAYER = 'PLAYER',
-    MODERATOR = 'MODERATOR',
-    ADMIN = 'ADMIN',
-}
+export enum UserRole { ADMIN = 'ADMIN', PLAYER = 'PLAYER', MODERATOR = 'MODERATOR', OPERATOR = 'OPERATOR', SUPPORT = 'SUPPORT' }
+export enum TransactionStatus { PENDING = 'PENDING', SUCCESS = 'SUCCESS', FAILED = 'FAILED', REFUNDED = 'REFUNDED' }
+export enum ProductStatus { IN_STOCK = 'IN_STOCK', OUT_OF_STOCK = 'OUT_OF_STOCK' }
+export enum CommentStatus { PENDING = 'PENDING', APPROVED = 'APPROVED', DECLINED = 'DECLINED' }
+export enum FriendshipStatus { PENDING = 'PENDING', ACCEPTED = 'ACCEPTED', DECLINED = 'DECLINED', BLOCKED = 'BLOCKED' }
+export enum UserAction {
+    LOGIN = 'LOGIN',
+    LOGOUT = 'LOGOUT',
+    REGISTER = 'REGISTER',
+    PASSWORD_CHANGE = 'PASSWORD_CHANGE',
+    PROFILE_UPDATE = 'PROFILE_UPDATE',
+    PURCHASE = 'PURCHASE',
+    PURCHASE_FAILED = 'PURCHASE_FAILED',
+    REFUND = 'REFUND',
+    BALANCE_TOPUP = 'BALANCE_TOPUP',
+    POST_CREATE = 'POST_CREATE',
+    POST_DELETE = 'POST_DELETE',
+    COMMENT_CREATE = 'COMMENT_CREATE',
+    COMMENT_DELETE = 'COMMENT_DELETE',
+    BAN = 'BAN',
+    UNBAN = 'UNBAN',
+    WARN = 'WARN',
+    FRIEND_REQUEST = 'FRIEND_REQUEST',
+    FRIEND_ACCEPT = 'FRIEND_ACCEPT',
+    SERVER_CREATE = 'SERVER_CREATE',
+    SERVER_MOD_ADD = 'SERVER_MOD_ADD'}
+export enum CosmeticsCategory { EVENT = 'EVENT', ACHIEVEMENT = 'ACHIEVEMENT', LAUNCHER_AGE = 'LAUNCHER_AGE', SHOP = 'SHOP', OTHER = 'OTHER' }
 
-export interface UserDto {
+export interface UserShortDto {
     id: number;
     username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    isOnline: boolean;
+}
+
+export interface UserDto extends UserShortDto {
+    email: string;
     role: UserRole;
     balance: number;
+    createdAt: string;
+}
+
+export interface UserProfileDto extends UserDto {
+    profileInfo: string | null;
+    telegramLink: string | null;
+    discordLink: string | null;
+    activeBannerId: number | null;
+    badges: UserBadgeDto[];
+}
+
+export interface AuthResponseDto {
+    accessToken: string;
+    refreshToken: string;
+    user: UserDto;
+}
+
+export interface BadgeDto {
+    id: number;
+    name: string;
+    iconUrl: string;
+    description: string | null;
+    category: CosmeticsCategory;
+}
+
+export interface UserBadgeDto extends BadgeDto {
+    awardedAt: string;
+}
+
+export interface CosmeticBannerDto {
+    id: number;
+    name: string;
+    imageUrl: string;
+    isAnimated: boolean;
+    obtainMethod: CosmeticsCategory;
+}
+
+export interface McVersionDto {
+    id: number;
+    name: string;
+    releaseVersion: string;
+}
+
+export interface ModEngineVersionDto {
+    id: number;
+    engineName: string;
+    version: string;
+    mcVersionId: number;
+}
+
+export interface ModDto {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    iconUrl: string | null;
+    version: string;
+}
+
+export interface ModpackDto {
+    id: number;
+    name: string;
+    description: string | null;
+    iconUrl: string | null;
+    mcVersion: string;
+    version: string;
+    mods: ModDto[];
 }
 
 export interface ServerDto {
@@ -16,12 +112,113 @@ export interface ServerDto {
     name: string;
     ip: string;
     status: 'online' | 'offline';
+    description: string | null;
+    isWhitelist: boolean;
     onlinePlayers: number;
     maxPlayers: number;
+    modpack: ModpackDto | null;
+    owners: UserShortDto[];
 }
 
-export interface LoginResponse {
-    accessToken: string;
-    refreshToken: string;
-    user: UserDto;
+export interface ServerStatsDto {
+    recordedAt: string;
+    playerCount: number;
+}
+
+export interface PostImageDto {
+    id: number;
+    imageUrl: string;
+    orderIndex: number;
+}
+
+export interface PostDto {
+    id: number;
+    serverId: number;
+    author: UserShortDto;
+    title: string;
+    content: string;
+    images: PostImageDto[];
+    createdAt: string;
+    likesCount: number;
+    isLikedByMe: boolean;
+}
+
+export interface CommentDto {
+    id: number;
+    postId: number;
+    author: UserShortDto;
+    content: string;
+    status: CommentStatus;
+    createdAt: string;
+    likesCount: number;
+}
+
+export interface FriendshipDto {
+    id: number;
+    requester: UserShortDto;
+    addressee: UserShortDto;
+    status: FriendshipStatus;
+    createdAt: string;
+}
+
+export interface MessageAttachmentDto {
+    id: number;
+    fileUrl: string;
+    fileType: string | null;
+    fileSize: number | null;
+}
+
+export interface MessageDto {
+    id: number;
+    senderId: number;
+    receiverId: number;
+    content: string;
+    attachments: MessageAttachmentDto[];
+    reactions: Record<string, number>;
+    readAt: string | null;
+    createdAt: string;
+}
+
+export interface BanDto {
+    id: number;
+    user: UserShortDto;
+    serverId: number;
+    bannedBy: UserShortDto;
+    cause: string | null;
+    banTimeStart: string;
+    banTimeEnd: string | null;
+}
+
+export interface ShopDto {
+    id: number;
+    serverId: number;
+    isActive: boolean;
+}
+
+export interface ProductDto {
+    id: number;
+    shopId: number;
+    name: string;
+    price: number;
+    status: ProductStatus;
+    description: string | null;
+    iconUrl: string | null;
+}
+
+export interface TransactionDto {
+    id: number;
+    user: UserShortDto;
+    productId: number;
+    amount: number;
+    status: TransactionStatus;
+    createdAt: string;
+    externalPaymentId: string | null;
+}
+
+export interface UserLogDto {
+    id: number;
+    action: UserAction;
+    details: Record<string, any>; // JSONB
+    ipAddress: string | null;
+    createdAt: string;
 }

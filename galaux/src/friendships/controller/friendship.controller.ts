@@ -7,31 +7,39 @@ import {
   Request,
   Patch,
   Get,
-  BadRequestException,
-  UnauthorizedException,
   Delete,
   DefaultValuePipe,
   ParseIntPipe,
   Query,
 } from '@nestjs/common';
 import { FriendshipService } from '../service/friendship.service';
-import {
-  UpdateFriendshipDto,
-} from '../dto/UpdateFriendship.dto';
+import { UpdateFriendshipDto } from '../dto/UpdateFriendship.dto';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
-import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UserResponseDto } from '../../auth/dto/UserResponse.dto';
+
+@ApiTags('Друзья')
 @Controller('friendship')
 export class FriendshipController {
-  constructor(private readonly friendshipsService: FriendshipService) { }
+  constructor(private readonly friendshipsService: FriendshipService) {}
 
   @Post('request/:addresseeId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  @ApiParam({ name: 'addresseeId', description: 'ID пользователя, которому отправляем запрос', example: 2 })
+  @ApiParam({
+    name: 'addresseeId',
+    description: 'ID пользователя, которому отправляем запрос',
+    example: '2',
+  })
   async sendRequest(
     @Request() req: any,
-    @Param('addresseeId', ParseIntPipe) addresseeId: number,
+    @Param('addresseeId') addresseeId: string,
   ) {
     return this.friendshipsService.sendRequest(req.user.id, addresseeId);
   }
@@ -44,15 +52,8 @@ export class FriendshipController {
     @Param('requesterId') requesterId: string,
     @Body() dto: UpdateFriendshipDto,
   ) {
-    if (!requesterId || isNaN(Number(requesterId))) {
-      throw new BadRequestException('Invalid requesterId');
-    }
-    if (!req.user || !req.user.id) {
-      throw new UnauthorizedException('User not found in token');
-    }
-
     return this.friendshipsService.updateStatus(
-      Number(requesterId),
+      requesterId,
       req.user.id,
       dto.status,
     );
@@ -61,16 +62,9 @@ export class FriendshipController {
   @Delete(':friendId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  async deleteFriend(
-    @Request() req: any,
-    @Param('friendId') friendId: string,
-  ) {
-    return this.friendshipsService.deleteFriend(
-      req.user.id,
-      Number(friendId)
-    );
+  async deleteFriend(@Request() req: any, @Param('friendId') friendId: string) {
+    return this.friendshipsService.deleteFriend(req.user.id, friendId);
   }
-
 
   @Get('my-friends')
   @UseGuards(JwtAuthGuard)

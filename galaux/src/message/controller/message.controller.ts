@@ -11,20 +11,17 @@ import {
 import { MessageService } from '../service/message.service';
 import { CreateMessageDto } from '../dto/CreateMessage.dto';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
-import { ApiBearerAuth, ApiBody, ApiProperty } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
 
-
+@ApiTags('Сообщения')
 @Controller('message')
 export class MessageController {
-  constructor(private readonly messageService: MessageService) { }
+  constructor(private readonly messageService: MessageService) {}
 
   @Post()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  @ApiBody({
-    type: CreateMessageDto,
-    description: 'Данные нового сообщения'
-  })
+  @ApiBody({ type: CreateMessageDto })
   async send(@Request() req: any, @Body() dto: CreateMessageDto) {
     return this.messageService.sendMessage(req.user.id, dto);
   }
@@ -38,7 +35,7 @@ export class MessageController {
   ) {
     return this.messageService.getConversation(
       req.user.id,
-      Number(otherUserId),
+      otherUserId,
     );
   }
 
@@ -46,6 +43,6 @@ export class MessageController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
   async markAsRead(@Request() req: any, @Param('id') messageId: string) {
-    return this.messageService.markAsRead(req.user.id, Number(messageId));
+    return this.messageService.markAsRead(req.user.id, messageId);
   }
 }

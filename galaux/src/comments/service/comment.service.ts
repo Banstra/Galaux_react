@@ -1,78 +1,93 @@
 import {
-    Injectable,
-    NotFoundException,
-    ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CommentEntity } from '../../typeorm/entities/Comment.entity';
-import { PostEntity } from '../../typeorm/entities/Post.entity';
-import { UserEntity } from '../../typeorm/entities/User.entity';
+import { CommentsEntity } from '../../typeorm/entities/Comments.entity';
+import { PostsEntity } from '../../typeorm/entities/Posts.entity';
+import { UsersEntity } from '../../typeorm/entities/Users.entity';
 import { CreateCommentDto } from '../dto/CreateComment.dto';
+import { CommentStatus } from '@galaux/core-types';
+import { plainToInstance } from 'class-transformer';
+import { PaginatedCommentResponseDto } from '../dto/PaginatedCommentResponse.dto';
 
 @Injectable()
 export class CommentService {
-    constructor(
-        @InjectRepository(CommentEntity)
-        private commentRepo: Repository<CommentEntity>,
-        @InjectRepository(PostEntity)
-        private postRepo: Repository<PostEntity>,
-        @InjectRepository(UserEntity)
-        private userRepo: Repository<UserEntity>,
-    ) { }
+  constructor(
+    @InjectRepository(CommentsEntity)
+    private commentRepo: Repository<CommentsEntity>,
+    @InjectRepository(PostsEntity)
+    private postRepo: Repository<PostsEntity>,
+    @InjectRepository(UsersEntity)
+    private userRepo: Repository<UsersEntity>,
+  ) {}
 
-    async createComment(userId: number, postId: number, dto: CreateCommentDto) {
-        const post = await this.postRepo.findOne({ where: { id: postId } });
-        if (!post) {
-            throw new NotFoundException(`Post with ID ${postId} not found`);
-        }
-
-        const author = await this.userRepo.findOne({ where: { id: userId } });
-        if (!author) {
-            throw new NotFoundException(`User with ID ${userId} not found`);
-        }
-
-        const comment = this.commentRepo.create({
-            content: dto.content,
-            post,
-            author,
-        });
-
-        return this.commentRepo.save(comment);
+  async createComment(userId: string, postId: string, dto: CreateCommentDto) {
+    const post = await this.postRepo.findOne({ where: { id: postId } });
+    if (!post) {
+      throw new NotFoundException(`Post with ID ${postId} not found`);
     }
 
-    async getCommentsByPost(postId: number, page = 1, limit = 20) {
-        const postExists = await this.postRepo.exists({ where: { id: postId } });
-        if (!postExists) {
-            throw new NotFoundException(`Post with ID ${postId} not found`);
-        }
-
-        const [comments, total] = await this.commentRepo.findAndCount({
-            where: { post: { id: postId } },
-            relations: { author: true },
-            order: { created_at: 'DESC' },
-            skip: (page - 1) * limit,
-            take: limit,
-        });
-
-        return { data: comments, total, page, limit };
+    const author = await this.userRepo.findOne({ where: { id: userId } });
+    if (!author) {
+      throw new NotFoundException(`User with ID ${userId} not found`);
     }
 
-    async deleteComment(userId: number, commentId: number) {
-        const comment = await this.commentRepo.findOne({
-            where: { id: commentId },
-            relations: { author: true },
-        });
+    const comment = this.commentRepo.create({
+      content: dto.content,
+      post,
+      author,
+      status: CommentStatus.PENDING,
+    });
 
-        if (!comment) {
-            throw new NotFoundException('Comment not found');
-        }
+    return this.commentRepo.save(comment);
+  }
 
-        if (comment.author.id !== userId) {
-            throw new ForbiddenException('You can only delete your own comments');
-        }
-
-        await this.commentRepo.remove(comment);
-        return { message: 'Comment deleted successfully' };
+  async getCommentsByPost(
+    postId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<PaginatedCommentResponseDto> {
+    const postExists = await this.postRepo.exists({ where: { id: postId } });
+    if (!postExists) {
+      throw new NotFoundException(`Post with ID ${postId} not found`);
     }
+
+    const [comments, total] = await this.commentRepo.findAndCount({
+      where: {
+        post: { id: postId },
+        status: CommentStatus.APPROVED,
+      },
+      relations: { author: true },
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    return plainToInstance(
+      PaginatedCommentResponseDto,
+      { data: comments, total, page, limit },
+      { excludeExtraneousValues: true },
+    );
+  }
+
+  async deleteComment(userId: string, commentId: string) {
+    const comment = await this.commentRepo.findOne({
+      where: { id: commentId },
+      relations: { author: true },
+    });
+
+    if (!comment) {
+      throw new NotFoundException('Comment not found');
+    }
+
+    if (comment.author.id !== userId) {
+      throw new ForbiddenException('You can only delete your own comments');
+    }
+
+    await this.commentRepo.remove(comment);
+    return { message: 'Comment deleted successfully' };
+  }
 }

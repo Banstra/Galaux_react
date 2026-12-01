@@ -2,13 +2,13 @@ import { Module } from '@nestjs/common';
 import { UserController } from './controller/user.controller';
 import { UserService } from './service/user.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { UserEntity } from '../typeorm/entities/User.entity';
+import { UsersEntity } from '../typeorm/entities/Users.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserEntity]),
+    TypeOrmModule.forFeature([UsersEntity]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
