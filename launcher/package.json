@@ -21,6 +21,7 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
+    "@galaux/core-types": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"
