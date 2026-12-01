@@ -1,31 +1,50 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Exclude, Expose, Type } from 'class-transformer';
-import { UserResponseDto } from '../../auth/dto/UserResponse.dto';
+import * as coreTypes from '@galaux/core-types';
 
-@Exclude()
-export class PostResponseDto {
-    @Expose()
-    @ApiProperty({ example: 1 })
-    id: number;
+export class PostResponseDto implements coreTypes.PostDto {
+  @ApiProperty({ example: 1 })
+  id: number;
 
-    @Expose()
-    @ApiProperty({ example: 'Мой первый пост!' })
-    content: string;
+  @ApiProperty({ example: 1 })
+  serverId: number;
 
-    @Expose()
-    @ApiProperty({ example: 'https://example.com/image.png', required: false })
-    image_url: string;
+  @ApiProperty({
+    type: 'object',
+    properties: {
+      id: { type: 'number', example: 1 },
+      username: { type: 'string', example: 'Steve' },
+      displayName: { type: 'string', example: 'Steve_Miner', nullable: true },
+      avatarUrl: { type: 'string', example: 'https://...', nullable: true },
+      isOnline: { type: 'boolean', example: true },
+    },
+  })
+  author: coreTypes.UserShortDto;
 
-    @Expose()
-    @Type(() => UserResponseDto)
-    @ApiProperty({ type: UserResponseDto })
-    author: UserResponseDto;
+  @ApiProperty({ example: 'Мой первый пост' })
+  title: string;
 
-    @Expose()
-    @ApiProperty({ example: '2026-11-24T09:52:54.256Z' })
-    created_at: Date;
+  @ApiProperty({ example: '**Привет!** Это пост.' })
+  content: string;
 
-    @Expose()
-    @ApiProperty({ example: 10, description: 'Количество лайков' })
-    likes_count: number;
+  @ApiProperty({
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        id: { type: 'number' },
+        imageUrl: { type: 'string' },
+        orderIndex: { type: 'number' },
+      },
+    },
+  })
+  images: coreTypes.PostImageDto[];
+
+  @ApiProperty({ example: '2026-12-01T10:00:00Z' })
+  createdAt: string;
+
+  @ApiProperty({ example: 10 })
+  likesCount: number;
+
+  @ApiProperty({ example: false })
+  isLikedByMe: boolean;
 }

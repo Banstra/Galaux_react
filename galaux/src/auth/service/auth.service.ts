@@ -1,37 +1,53 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserService } from '../../users/service/user.service';
-import { IUser } from '../../utils/types';
 import * as argon2 from 'argon2';
 import { plainToInstance } from 'class-transformer';
 import { UserResponseDto } from '../dto/UserResponse.dto';
+import { IUser } from '../../utils/types';
 
 @Injectable()
 export class AuthService {
-  async getProfile(user: any) {
-    const userToFind = await this.usersService.findOne(user.username);
-    return plainToInstance(UserResponseDto, userToFind);
-  }
   constructor(
     private usersService: UserService,
     private jwtService: JwtService,
-  ) { }
+  ) {}
+
+  async getProfile(userId: string): Promise<UserResponseDto> {
+    const user = await this.usersService.findById(userId);
+    return plainToInstance(UserResponseDto, user);
+  }
 
   async validateUser(username: string, password: string): Promise<any> {
-    const user = await this.usersService.findOne(username);
+    const user = await this.usersService.findByUsername(username);
 
-    if (user) {
-      const passwordMatch = await argon2.verify(user.password, password);
-      if (passwordMatch) return user;
-      else throw new BadRequestException('Password is incorrect');
+    if (!user) {
+      throw new BadRequestException('User not found');
     }
-    throw new BadRequestException('User not found');
+
+    const passwordMatch = await argon2.verify(user.passwordHash, password);
+    if (!passwordMatch) {
+      throw new BadRequestException('Password is incorrect');
+    }
+
+    const { passwordHash, ...result } = user;
+    return result;
   }
 
   async login(user: IUser) {
-    const { id, username } = user
+    const payload = {
+      id: user.id,
+      username: user.username,
+      role: user.role,
+    };
+
     return {
-      id, username, access_token: this.jwtService.sign({ id: user.id, username: user.username })
+      id: user.id,
+      username: user.username,
+      access_token: this.jwtService.sign(payload),
     };
   }
 }

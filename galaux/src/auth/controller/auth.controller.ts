@@ -5,20 +5,26 @@ import {
   UseGuards,
   Res,
   Post,
-  Body,
   Req,
 } from '@nestjs/common';
 import { AuthService } from '../service/auth.service';
 import { LocalAuthGuard } from '../guards/local-auth.guard';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { MicrosoftAuthGuard } from '../guards/microsoft.guard';
-import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiProperty } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { LoginResponseDto } from '../dto/LoginResponse.dto';
 import { UserResponseDto } from '../dto/UserResponse.dto';
 
+
+@ApiTags('Авторизация')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) { }
+  constructor(private authService: AuthService) {}
 
   @UseGuards(LocalAuthGuard)
   @Post('login')
@@ -27,9 +33,9 @@ export class AuthController {
       type: 'object',
       properties: {
         username: { type: 'string', example: 'testUser123' },
-        password: { type: 'string', example: 'mySecretPassword123' }
-      }
-    }
+        password: { type: 'string', example: 'mySecretPassword123' },
+      },
+    },
   })
   @ApiOkResponse({ type: LoginResponseDto })
   async login(@Request() req: any) {
@@ -42,8 +48,10 @@ export class AuthController {
   @ApiOkResponse({
     schema: {
       type: 'object',
-      properties: { message: { type: 'string', example: 'Logged out successfully' } }
-    }
+      properties: {
+        message: { type: 'string', example: 'Logged out successfully' },
+      },
+    },
   })
   async logout() {
     return { message: 'Logged out successfully' };
@@ -54,12 +62,12 @@ export class AuthController {
   @Get('profile')
   @ApiOkResponse({ type: UserResponseDto })
   getProfile(@Request() req: any) {
-    return this.authService.getProfile(req.user);
+    return this.authService.getProfile(req.user.id);
   }
 
   @Get('microsoft')
   @UseGuards(MicrosoftAuthGuard)
-  async microsoftAuth() { }
+  async microsoftAuth() {}
 
   @Get('microsoft/callback')
   @UseGuards(MicrosoftAuthGuard)
@@ -69,7 +77,7 @@ export class AuthController {
     const payload = {
       id: user.id,
       username: user.username,
-      microsoftId: user.microsoftId,
+      role: user.role,
     };
     const access_token = this.authService['jwtService'].sign(payload);
 
