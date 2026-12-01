@@ -25,14 +25,14 @@ export class MicrosoftStrategy extends PassportStrategy(Strategy, 'microsoft') {
     profile: any,
     done: any,
   ): Promise<any> {
-    const { id, displayName, emails } = profile;
-    const email = emails[0].value;
-
-
-    return await this.userService.findOrCreate({
-      microsoftId: id,
-      email: email,
-      displayName: displayName,
-    });
+    // const { id, displayName, emails } = profile;
+    // const email = emails[0].value;
+    //
+    //
+    // return await this.userService.findOrCreate({
+    //   microsoftId: id,
+    //   email: email,
+    //   displayName: displayName,
+    // });
   }
 }

@@ -1,30 +1,47 @@
-import { IsString, IsOptional, IsNotEmpty, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsNotEmpty,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreatePostDto {
   @ApiProperty({
-    description: 'Текст поста',
-    example: 'Мой первый пост!'
+    description: 'Заголовок поста',
+    example: 'Мой первый пост!',
   })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(2000)
+  @MaxLength(255)
+  title: string;
+
+  @ApiProperty({
+    description: 'Текст поста (Markdown)',
+    example: '**Привет!** Это мой первый пост.',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(5000)
   content: string;
 
   @ApiProperty({
-    description: 'Ссылка на картинку (опционально)',
-    example: 'https://example.com/image.png',
-    required: false
+    description: 'ID сервера (если пусто - пост в личную ленту)',
+    required: false,
   })
   @IsString()
   @IsOptional()
-  image_url?: string;
+  serverId?: string;
 
   @ApiProperty({
-    description: 'ID сервера (опционально)',
-    example: 1,
-    required: false
+    description: 'Массив URL картинок (если загружены)',
+    example: [
+      'https://example.com/image1.png',
+      'https://example.com/image2.png',
+    ],
+    required: false,
+    type: [String],
   })
   @IsOptional()
-  server_id?: number;
+  images?: string[];
 }

@@ -1,62 +1,108 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MessageEntity } from '../../typeorm/entities/Message.entity';
+import { MessagesEntity } from '../../typeorm/entities/Messages.entity';
 import { Repository } from 'typeorm';
-import { UserEntity } from '../../typeorm/entities/User.entity';
+import { UsersEntity } from '../../typeorm/entities/Users.entity';
 import { CreateMessageDto } from '../dto/CreateMessage.dto';
+import {
+  MessageResponseDto,
+
+} from '../dto/MessageResponse.dto';
+import { PaginatedMessageResponseDto } from '../dto/PaginatedMessageResponse.dto';
 
 @Injectable()
 export class MessageService {
   constructor(
-    @InjectRepository(MessageEntity)
-    private messageRepo: Repository<MessageEntity>,
-    @InjectRepository(UserEntity)
-    private userRepo: Repository<UserEntity>,
-  ) { }
+    @InjectRepository(MessagesEntity)
+    private messageRepo: Repository<MessagesEntity>,
+    @InjectRepository(UsersEntity)
+    private userRepo: Repository<UsersEntity>,
+  ) {}
 
-  async sendMessage(senderId: number, createMessageDto: CreateMessageDto) {
-    const sender = await this.userRepo.findOneOrFail({
-      where: { id: senderId },
+  async sendMessage(
+    senderId: string,
+    createMessageDto: CreateMessageDto,
+  ): Promise<MessageResponseDto> {
+    const receiverExists = await this.userRepo.exists({
+      where: { id: createMessageDto.receiverId },
     });
-    const receiver = await this.userRepo.findOneOrFail({
-      where: { id: createMessageDto.receiver_id },
-    });
+    if (!receiverExists) {
+      throw new NotFoundException(
+        `User with ID ${createMessageDto.receiverId} not found`,
+      );
+    }
 
     const message = this.messageRepo.create({
-      sender,
-      receiver,
+      senderId: senderId,
+      receiverId: createMessageDto.receiverId,
       content: createMessageDto.content,
-      is_read: false,
     });
 
-    return this.messageRepo.save(message);
+    const savedMessage = await this.messageRepo.save(message);
+
+    return {
+      id: savedMessage.id,
+      senderId: savedMessage.senderId,
+      receiverId: savedMessage.receiverId,
+      content: savedMessage.content,
+      readAt: savedMessage.readAt,
+      createdAt: savedMessage.createdAt,
+    };
   }
 
   async getConversation(
-    userId: number,
-    otherUserId: number,
+    userId: string,
+    otherUserId: string,
     page = 1,
     limit = 30,
-  ) {
-    return this.messageRepo
+  ): Promise<PaginatedMessageResponseDto> {
+    const total = await this.messageRepo
       .createQueryBuilder('message')
-      .leftJoinAndSelect('message.sender', 'sender')
-      .leftJoinAndSelect('message.receiver', 'receiver')
       .where(
-        '(message.sender_id = :userId AND message.receiver_id = :otherUserId) OR (message.sender_id = :otherUserId AND message.receiver_id = :userId)',
+        '(message.senderId = :userId AND message.receiverId = :otherUserId) OR (message.senderId = :otherUserId AND message.receiverId = :userId)',
         { userId, otherUserId },
       )
-      .orderBy('message.created_at', 'DESC')
+      .getCount();
+    const messages = await this.messageRepo
+      .createQueryBuilder('message')
+      .where(
+        '(message.senderId = :userId AND message.receiverId = :otherUserId) OR (message.senderId = :otherUserId AND message.receiverId = :userId)',
+        { userId, otherUserId },
+      )
+      .orderBy('message.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit)
       .getMany();
+
+    const data = messages.map((msg) => ({
+      id: msg.id,
+      senderId: msg.senderId,
+      receiverId: msg.receiverId,
+      content: msg.content,
+      readAt: msg.readAt,
+      createdAt: msg.createdAt,
+    }));
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+    };
   }
 
-  async markAsRead(userId: number, messageId: number) {
-    await this.messageRepo.update(
-      { id: messageId, receiver: { id: userId } },
-      { is_read: true },
+  async markAsRead(userId: string, messageId: string) {
+    const result = await this.messageRepo.update(
+      { id: messageId, receiverId: userId }, // Используем receiverId вместо связи
+      { readAt: new Date() },
     );
+
+    if (result.affected === 0) {
+      throw new NotFoundException(
+        `Message with ID ${messageId} not found or you are not the receiver`,
+      );
+    }
+
     return { success: true };
   }
 }
