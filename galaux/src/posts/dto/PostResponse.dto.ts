@@ -1,50 +1,47 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Exclude, Expose, Type } from 'class-transformer';
 import * as coreTypes from '@galaux/core-types';
+import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
+import { PostDto } from '@galaux/core-types';
+import { PostImageResponseDto } from './PostImageResponse.dto';
 
-export class PostResponseDto implements coreTypes.PostDto {
+@Exclude()
+export class PostResponseDto implements PostDto {
+  @Expose()
   @ApiProperty({ example: 1 })
   id: number;
 
-  @ApiProperty({ example: 1 })
-  serverId: number;
+  @Expose()
+  @ApiProperty({ example: 1, nullable: true })
+  serverId: number | null;
 
-  @ApiProperty({
-    type: 'object',
-    properties: {
-      id: { type: 'number', example: 1 },
-      username: { type: 'string', example: 'Steve' },
-      displayName: { type: 'string', example: 'Steve_Miner', nullable: true },
-      avatarUrl: { type: 'string', example: 'https://...', nullable: true },
-      isOnline: { type: 'boolean', example: true },
-    },
-  })
-  author: coreTypes.UserShortDto;
+  @Expose()
+  @Type(() => UserShortResponseDto)
+  @ApiProperty({ type: UserShortResponseDto })
+  author: UserShortResponseDto;
 
+  @Expose()
   @ApiProperty({ example: 'Мой первый пост' })
   title: string;
 
+  @Expose()
   @ApiProperty({ example: '**Привет!** Это пост.' })
   content: string;
 
-  @ApiProperty({
-    type: 'array',
-    items: {
-      type: 'object',
-      properties: {
-        id: { type: 'number' },
-        imageUrl: { type: 'string' },
-        orderIndex: { type: 'number' },
-      },
-    },
-  })
-  images: coreTypes.PostImageDto[];
+  @Expose()
+  @Type(() => PostImageResponseDto)
+  @ApiProperty({ type: [PostImageResponseDto] })
+  images: PostImageResponseDto[];
 
+  @Expose()
   @ApiProperty({ example: '2026-12-01T10:00:00Z' })
   createdAt: string;
 
+  @Expose()
   @ApiProperty({ example: 10 })
   likesCount: number;
 
+  @Expose()
   @ApiProperty({ example: false })
   isLikedByMe: boolean;
 }

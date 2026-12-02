@@ -18,7 +18,7 @@ export class FriendshipService {
     private userRepo: Repository<UsersEntity>,
   ) {}
 
-  async deleteFriend(userId: string, friendId: string) {
+  async deleteFriend(userId: number, friendId: number) {
     if (userId === friendId) {
       throw new BadRequestException(
         'You cannot delete yourself from friends list',
@@ -44,7 +44,7 @@ export class FriendshipService {
     return { message: 'Friend deleted successfully' };
   }
 
-  async sendRequest(requesterId: string, addresseeId: string) {
+  async sendRequest(requesterId: number, addresseeId: number) {
     if (requesterId === addresseeId) {
       throw new BadRequestException('You cannot friend yourself');
     }
@@ -87,8 +87,8 @@ export class FriendshipService {
   }
 
   async updateStatus(
-    requesterId: string,
-    addresseeId: string,
+    requesterId: number,
+    addresseeId: number,
     status: FriendshipStatus,
   ) {
     const friendship = await this.friendshipRepo.findOne({
@@ -103,7 +103,7 @@ export class FriendshipService {
     return this.friendshipRepo.save(friendship);
   }
 
-  async getFriends(userId: string, page = 1, limit = 20) {
+  async getFriends(userId: number, page = 1, limit = 20) {
     const friendships = await this.friendshipRepo
       .createQueryBuilder('friendship')
       .innerJoinAndSelect('friendship.requester', 'requester')

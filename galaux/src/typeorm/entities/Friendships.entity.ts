@@ -13,14 +13,14 @@ import { FriendshipStatus } from '@galaux/core-types';
 @Index('friendships_requester_id_status_idx', ['requesterId', 'status'], {})
 @Entity('friendships', { schema: 'public' })
 export class FriendshipsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'requester_id' })
-  requesterId!: string;
+  @Column('integer', { name: 'requester_id' })
+  requesterId!: number;
 
-  @Column('bigint', { name: 'addressee_id' })
-  addresseeId!: string;
+  @Column('integer', { name: 'addressee_id' })
+  addresseeId!: number;
 
   @Column('enum', {
     name: 'status',

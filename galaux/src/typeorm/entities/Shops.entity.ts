@@ -13,8 +13,8 @@ import { ServersEntity } from './Servers.entity';
 @Index('shops_pkey', ['id'], { unique: true })
 @Entity('shops', { schema: 'public' })
 export class ShopsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('boolean', { name: 'is_active', default: () => 'true' })
   isActive!: boolean;

@@ -16,7 +16,6 @@ import { McVersionsEntity } from './McVersions.entity';
 import { ModpacksEntity } from './Modpacks.entity';
 import { ShopsEntity } from './Shops.entity';
 
-// Индексы из вашей SQL-схемы
 @Index('servers_pkey', ['id'], { unique: true })
 @Index('servers_ip_key', ['ip'], { unique: true })
 @Index('servers_is_whitelist_idx', ['isWhitelist'], {})
@@ -24,8 +23,8 @@ import { ShopsEntity } from './Shops.entity';
 @Index('servers_status_idx', ['status'], {})
 @Entity('servers', { schema: 'public' })
 export class ServersEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'name', length: 255 })
   name!: string;
@@ -46,8 +45,8 @@ export class ServersEntity {
   @Column('boolean', { name: 'is_whitelist', default: () => 'false' })
   isWhitelist!: boolean;
 
-  @Column('bigint', { name: 'mc_version_id' })
-  mcVersionId!: string;
+  @Column('integer', { name: 'mc_version_id' })
+  mcVersionId!: number;
 
   @Column('timestamp with time zone', {
     name: 'created_at',

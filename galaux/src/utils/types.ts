@@ -1,7 +1,7 @@
 import { UserRole } from '@galaux/core-types';
 
 export interface IUser {
-  id: string;
+  id: number;
   username: string;
   role: UserRole;
 }

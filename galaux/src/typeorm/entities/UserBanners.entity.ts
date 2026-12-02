@@ -5,11 +5,11 @@ import { UsersEntity } from './Users.entity';
 @Index('user_banners_pkey', ['bannerId', 'userId'], { unique: true })
 @Entity('user_banners', { schema: 'public' })
 export class UserBannersEntity {
-  @Column('bigint', { primary: true, name: 'user_id' })
-  userId!: string;
+  @Column('integer', { primary: true, name: 'user_id' })
+  userId!: number;
 
-  @Column('bigint', { primary: true, name: 'banner_id' })
-  bannerId!: string;
+  @Column('integer', { primary: true, name: 'banner_id' })
+  bannerId!: number;
 
   @Column('timestamp with time zone', {
     name: 'obtained_at',

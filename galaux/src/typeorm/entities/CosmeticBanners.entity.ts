@@ -5,8 +5,8 @@ import { CosmeticsCategory } from '@galaux/core-types';
 
 @Entity('cosmetic_banners', { schema: 'public' })
 export class CosmeticBannersEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'name', length: 100 })
   name!: string;

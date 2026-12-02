@@ -13,11 +13,11 @@ import { UserAction } from '@galaux/core-types';
 @Index('user_logs_user_id_created_at_idx', ['userId', 'createdAt'], {})
 @Entity('user_logs', { schema: 'public' })
 export class UserLogsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'user_id', nullable: true })
-  userId!: string | null;
+  @Column('integer', { name: 'user_id', nullable: true })
+  userId!: number | null;
 
   @Column('enum', { name: 'action', enum: UserAction })
   action!: UserAction;

@@ -5,10 +5,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { plainToInstance } from 'class-transformer';
 import { CreatePostDto } from '../dto/CreatePost.dto';
 import { UpdatePostDto } from '../dto/UpdatePost.dto';
-import { PostResponseDto } from '../dto/PostResponse.dto';
 import { PostsEntity } from '../../typeorm/entities/Posts.entity';
 import { PostLikesEntity } from '../../typeorm/entities/PostLikes.entity';
 import { PostImagesEntity } from '../../typeorm/entities/PostImages.entity';
@@ -32,16 +30,16 @@ export class PostService {
   ) {}
 
   async createPost(
-    userId: string,
+    userId: number,
     userRole: UserRole,
     createPostDto: CreatePostDto,
-  ): Promise<PostResponseDto> {
+  ): Promise<PostsEntity> {
     const author = await this.userRepo.findOne({ where: { id: userId } });
     if (!author) {
       throw new NotFoundException(`User with ID ${userId} not found`);
     }
 
-    let serverId: string | null = null;
+    let serverId: number | null = null;
 
     if (createPostDto.serverId) {
       if (userRole !== UserRole.ADMIN) {
@@ -74,41 +72,45 @@ export class PostService {
         this.postImagesRepo.create({
           post: post,
           imageUrl: url,
-          orderIndex: index.toString(),
+          orderIndex: index,
         }),
       );
       await this.postImagesRepo.save(images);
     }
-
     const savedPost = await this.postRepo.findOne({
       where: { id: post.id },
-      relations: { postImages: true, author: true },
+      relations: {
+        postImages: true,
+        author: { userCustoms: true },
+      },
     });
 
     if (!savedPost) {
       throw new NotFoundException('Post not found after creation');
     }
 
-    return this.mapToResponseDto(savedPost, 0, false);
+    return savedPost;
   }
 
   async getFeed(
     page = 1,
     limit = 20,
     currentUserId?: string,
-  ): Promise<PostResponseDto[]> {
+  ): Promise<{ entities: PostsEntity[]; raw: any[] }> {
     const skip = (page - 1) * limit;
 
     const query = this.postRepo
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.author', 'author')
+      .leftJoinAndSelect('author.userCustoms', 'authorCustoms')
       .leftJoinAndSelect('post.postImages', 'images')
       .leftJoin('post.postLikes', 'like')
       .addSelect('COUNT(like.userId)', 'likes_count')
       .orderBy('post.createdAt', 'DESC')
       .skip(skip)
       .take(limit)
-      .groupBy('post.id, author.id, images.id');
+
+      .groupBy('post.id, author.id, authorCustoms.userId, images.id');
 
     if (currentUserId) {
       query
@@ -120,20 +122,12 @@ export class PostService {
     }
 
     const { entities, raw } = await query.getRawAndEntities();
-
-
-    return entities.map((post, index) => {
-      const r = raw[index];
-      const likesCount = Number(r?.likes_count) || 0;
-      const isLikedByMe = currentUserId ? Boolean(r?.is_liked_by_me) : false;
-
-      return this.mapToResponseDto(post, likesCount, isLikedByMe);
-    });
+    return { entities, raw };
   }
 
   async toggleLike(
-    userId: string,
-    postId: string,
+    userId: number,
+    postId: number,
   ): Promise<{ liked: boolean; message: string }> {
     const post = await this.postRepo.findOne({ where: { id: postId } });
     if (!post) throw new NotFoundException('Post not found');
@@ -154,10 +148,10 @@ export class PostService {
   }
 
   async updatePost(
-    userId: string,
-    postId: string,
+    userId: number,
+    postId: number,
     updatePostDto: UpdatePostDto,
-  ): Promise<PostResponseDto> {
+  ): Promise<PostsEntity> {
     const post = await this.postRepo.findOne({
       where: { id: postId },
       relations: { author: true, postImages: true },
@@ -166,7 +160,7 @@ export class PostService {
     if (!post) {
       throw new NotFoundException('Post not found');
     }
-
+  console.log(post);
     if (post.author.id !== userId) {
       throw new ForbiddenException('You can only edit your own posts');
     }
@@ -187,7 +181,7 @@ export class PostService {
           this.postImagesRepo.create({
             post: post,
             imageUrl: url,
-            orderIndex: index.toString(),
+            orderIndex: index,
           }),
         );
         await this.postImagesRepo.save(newImages);
@@ -196,23 +190,22 @@ export class PostService {
 
     const updatedPost = await this.postRepo.findOne({
       where: { id: post.id },
-      relations: { postImages: true, author: true },
+      relations: {
+        postImages: true,
+        author: { userCustoms: true },
+      },
     });
 
     if (!updatedPost) {
       throw new NotFoundException('Post not found after update');
     }
 
-    const likesCount = await this.likeRepo.count({
-      where: { postId: post.id },
-    });
-
-    return this.mapToResponseDto(updatedPost, likesCount, false);
+    return updatedPost;
   }
 
   async deletePost(
-    userId: string,
-    postId: string,
+    userId: number,
+    postId: number,
   ): Promise<{ message: string }> {
     const post = await this.postRepo.findOne({
       where: { id: postId },
@@ -229,34 +222,5 @@ export class PostService {
 
     await this.postRepo.remove(post);
     return { message: 'Post deleted successfully' };
-  }
-
-  private mapToResponseDto(
-    post: PostsEntity,
-    likesCount: number,
-    isLikedByMe: boolean,
-  ): PostResponseDto {
-    return plainToInstance(PostResponseDto, {
-      id: post.id,
-      serverId: post.serverId,
-      author: {
-        id: post.author.id,
-        username: post.author.username,
-        displayName: post.author.displayName,
-        avatarUrl: null,
-        isOnline: post.author.isOnline || false,
-      },
-      title: post.title,
-      content: post.content,
-      images:
-        post.postImages?.map((img) => ({
-          id: img.id,
-          imageUrl: img.imageUrl,
-          orderIndex: img.orderIndex || 0,
-        })) || [],
-      createdAt: post.createdAt.toISOString(),
-      likesCount,
-      isLikedByMe,
-    });
   }
 }

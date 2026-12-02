@@ -1,13 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude, Expose, Type } from 'class-transformer';
 import { CommentStatus } from '@galaux/core-types';
-import { UserShortResponseDto } from '../../auth/dto/UserShortResponse.dto';
+import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
 
 @Exclude()
 export class CommentResponseDto {
   @Expose()
-  @ApiProperty({ example: '1' })
-  id: string;
+  @ApiProperty({ example: 1 })
+  id: number;
 
   @Expose()
   @ApiProperty({ example: 'Отличный пост!' })

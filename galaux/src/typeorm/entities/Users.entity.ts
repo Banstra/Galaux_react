@@ -37,8 +37,8 @@ import { UserRole } from '@galaux/core-types';
 @Index('users_username_key', ['username'], { unique: true })
 @Entity('users', { schema: 'public' })
 export class UsersEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'username', unique: true, length: 50 })
   username!: string;

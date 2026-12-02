@@ -1,0 +1,65 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { Exclude, Expose, Transform, Type } from 'class-transformer';
+import { UserCustomsResponseDto } from './UserCustomsResponse.dto';
+import { UserBadgeDto, UserProfileDto, UserRole } from '@galaux/core-types';
+
+@Exclude()
+export class UserResponseDto implements UserProfileDto {
+  @Expose()
+  @ApiProperty({ description: 'ID пользователя', example: 1 })
+  id: number;
+
+  @Expose()
+  @ApiProperty({ description: 'Имя пользователя', example: 'testUser123' })
+  username: string;
+
+  @Expose()
+  @ApiProperty({ description: 'Отображаемое имя', nullable: true })
+  displayName: string | null;
+
+  @Expose()
+  @ApiProperty({ example: false })
+  isOnline: boolean;
+
+  @Expose()
+  @ApiProperty({ description: 'Email', example: 'test@example.com' })
+  email: string;
+
+  @Expose()
+  @ApiProperty({ enum: UserRole, example: UserRole.PLAYER })
+  role: UserRole;
+
+  @Expose()
+  @ApiProperty({ description: 'Баланс', example: 0.0 })
+  balance: number;
+
+  @Expose()
+  @ApiProperty({ description: 'Дата создания' })
+  createdAt: string;
+
+  @Expose()
+  @ApiProperty({ description: 'Информация профиля', nullable: true })
+  profileInfo: string | null;
+
+  @Expose()
+  @ApiProperty({ description: 'Telegram ссылка', nullable: true })
+  telegramLink: string | null;
+
+  @Expose()
+  @ApiProperty({ description: 'Discord ссылка', nullable: true })
+  discordLink: string | null;
+
+  @Expose({ name: 'userCustoms' })
+  @Type(() => UserCustomsResponseDto)
+  @ApiProperty({ type: UserCustomsResponseDto, nullable: true })
+  customs: UserCustomsResponseDto | null;
+
+  @Expose()
+  @Transform(({ obj }) => obj.badges || [])
+  @ApiProperty({
+    type: [Object],
+    description: 'Бейджи пользователя',
+    default: [],
+  })
+  badges: UserBadgeDto[];
+}

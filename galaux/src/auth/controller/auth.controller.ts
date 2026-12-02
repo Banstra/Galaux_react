@@ -18,7 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { LoginResponseDto } from '../dto/LoginResponse.dto';
-import { UserResponseDto } from '../dto/UserResponse.dto';
+import { UserResponseDto } from '../../users/dto/UserResponse.dto';
 
 
 @ApiTags('Авторизация')

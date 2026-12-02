@@ -24,7 +24,7 @@ export class CommentService {
     private userRepo: Repository<UsersEntity>,
   ) {}
 
-  async createComment(userId: string, postId: string, dto: CreateCommentDto) {
+  async createComment(userId: number, postId: number, dto: CreateCommentDto) {
     const post = await this.postRepo.findOne({ where: { id: postId } });
     if (!post) {
       throw new NotFoundException(`Post with ID ${postId} not found`);
@@ -46,7 +46,7 @@ export class CommentService {
   }
 
   async getCommentsByPost(
-    postId: string,
+    postId: number,
     page = 1,
     limit = 20,
   ): Promise<PaginatedCommentResponseDto> {
@@ -73,7 +73,7 @@ export class CommentService {
     );
   }
 
-  async deleteComment(userId: string, commentId: string) {
+  async deleteComment(userId: number, commentId: number) {
     const comment = await this.commentRepo.findOne({
       where: { id: commentId },
       relations: { author: true },
