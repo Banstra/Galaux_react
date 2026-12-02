@@ -11,7 +11,7 @@ launcher/dist/
 packages/core-types/dist/
 galaux/front/build/
 galaux/front/dist/
-
+.next/
 # Логи
 logs
 *.log
