@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2, ShieldCheck } from 'lucide-react';
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI } from '@galaux/shared-ui';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import UserProfileView from '@/app/_components/UserProfileView';
 import type { Profile, FriendStatus, Friend } from '@/app/_components/types';

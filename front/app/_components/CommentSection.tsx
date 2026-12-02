@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Send, Trash2, Loader2, MessageCircle } from 'lucide-react';
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI } from '@galaux/shared-ui';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 
 type Comment = {

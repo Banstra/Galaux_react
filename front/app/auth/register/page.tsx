@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI } from '@galaux/shared-ui';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
