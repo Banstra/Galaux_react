@@ -21,6 +21,7 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
+    "@galaux/shared-ui": "*",
     "@galaux/core-types": "*",
     "react": "19.2.8",
     "react-dom": "19.2.8",

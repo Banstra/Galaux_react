@@ -5,7 +5,7 @@ import {
   Send,
   Loader2,
 } from 'lucide-react';
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI } from '@galaux/shared-ui';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Post, PostCard } from '@/app/_components/PostCard';
 import type { Friend } from '@/app/_components/types';
