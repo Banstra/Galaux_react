@@ -16,11 +16,11 @@ import { ServersEntity } from './Servers.entity';
 @Index('posts_server_id_created_at_idx', ['serverId', 'createdAt'], {})
 @Entity('posts', { schema: 'public' })
 export class PostsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'server_id' })
-  serverId!: string | null;
+  @Column('integer', { name: 'server_id' })
+  serverId!: number | null;
 
   @Column('character varying', { name: 'title', length: 255 })
   title!: string;

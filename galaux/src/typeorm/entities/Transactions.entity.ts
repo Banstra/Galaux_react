@@ -8,14 +8,14 @@ import { TransactionStatus } from "@galaux/core-types";
 @Index('transactions_status_idx', ['status'], {})
 @Entity('transactions', { schema: 'public' })
 export class TransactionsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'user_id' })
-  userId!: string;
+  @Column('integer', { name: 'user_id' })
+  userId!: number;
 
-  @Column('bigint', { name: 'product_id' })
-  productId!: string;
+  @Column('integer', { name: 'product_id' })
+  productId!: number;
 
   @Column('numeric', { name: 'amount', precision: 10, scale: 2 })
   amount!: string;

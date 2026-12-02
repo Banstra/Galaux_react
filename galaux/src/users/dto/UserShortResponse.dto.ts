@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Transform } from 'class-transformer';
 import { UserShortDto } from '@galaux/core-types';
 
 @Exclude()
@@ -18,6 +18,7 @@ export class UserShortResponseDto implements UserShortDto {
   })
   displayName: string | null;
   @Expose()
+  @Transform(({ obj }) => obj.userCustoms?.avatarUrl || obj.avatarUrl || null)
   @ApiProperty({
     description: 'URL аватара',
     example: 'https://cdn.example.com/avatars/1.png',

@@ -6,11 +6,11 @@ import { UsersEntity } from './Users.entity';
 @Index('server_owners_server_id_idx', ['serverId'], {})
 @Entity('server_owners', { schema: 'public' })
 export class ServerOwnersEntity {
-  @Column('bigint', { primary: true, name: 'user_id' })
-  userId!: string;
+  @Column('integer', { primary: true, name: 'user_id' })
+  userId!: number;
 
-  @Column('bigint', { primary: true, name: 'server_id' })
-  serverId!: string;
+  @Column('integer', { primary: true, name: 'server_id' })
+  serverId!: number;
 
   @Column('character varying', {
     name: 'role',

@@ -5,11 +5,11 @@ import { ModpacksEntity } from './Modpacks.entity';
 @Index('modpack_mods_pkey', ['modId', 'modpackId'], { unique: true })
 @Entity('modpack_mods', { schema: 'public' })
 export class ModpackModsEntity {
-  @Column('bigint', { primary: true, name: 'modpack_id' })
-  modpackId!: string;
+  @Column('integer', { primary: true, name: 'modpack_id' })
+  modpackId!: number;
 
-  @Column('bigint', { primary: true, name: 'mod_id' })
-  modId!: string;
+  @Column('integer', { primary: true, name: 'mod_id' })
+  modId!: number;
 
   @Column('character varying', { name: 'mod_version', length: 50 })
   modVersion!: string;

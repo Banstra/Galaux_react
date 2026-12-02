@@ -12,14 +12,14 @@ import { ServersEntity } from './Servers.entity';
 @Index('server_stats_server_id_recorded_at_idx', ['serverId', 'recordedAt'], {})
 @Entity('server_stats', { schema: 'public' })
 export class ServerStatsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'server_id' })
-  serverId!: string;
+  @Column('integer', { name: 'server_id' })
+  serverId!: number;
 
-  @Column('bigint', { name: 'player_count' })
-  playerCount!: string;
+  @Column('integer', { name: 'player_count' })
+  playerCount!: number;
 
   @Column('timestamp with time zone', {
     name: 'recorded_at',

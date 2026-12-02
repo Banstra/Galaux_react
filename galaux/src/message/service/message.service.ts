@@ -20,7 +20,7 @@ export class MessageService {
   ) {}
 
   async sendMessage(
-    senderId: string,
+    senderId: number,
     createMessageDto: CreateMessageDto,
   ): Promise<MessageResponseDto> {
     const receiverExists = await this.userRepo.exists({
@@ -91,9 +91,9 @@ export class MessageService {
     };
   }
 
-  async markAsRead(userId: string, messageId: string) {
+  async markAsRead(userId: number, messageId: number) {
     const result = await this.messageRepo.update(
-      { id: messageId, receiverId: userId }, // Используем receiverId вместо связи
+      { id: messageId, receiverId: userId },
       { readAt: new Date() },
     );
 

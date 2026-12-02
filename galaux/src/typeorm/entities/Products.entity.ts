@@ -14,11 +14,11 @@ import { ProductStatus } from '@galaux/core-types';
 @Index('products_shop_id_status_idx', ['shopId', 'status'], {})
 @Entity('products', { schema: 'public' })
 export class ProductsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'shop_id' })
-  shopId!: string;
+  @Column('integer', { name: 'shop_id' })
+  shopId!: number;
 
   @Column('character varying', { name: 'name', length: 255 })
   name!: string;

@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, MaxLength } from 'class-validator';
+import { IsString, IsNotEmpty, MaxLength, IsNumber } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateMessageDto {
@@ -6,9 +6,9 @@ export class CreateMessageDto {
     description: 'ID пользователя, которому отправляется сообщение',
     example: '2',
   })
-  @IsString()
+  @IsNumber()
   @IsNotEmpty()
-  receiverId: string;
+  receiverId: number;
 
   @ApiProperty({
     description: 'Текст сообщения',
