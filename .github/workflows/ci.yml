@@ -2,11 +2,22 @@ name: CI
 
 on:
   push:
-    branches: [ dev, master, front  ]
+    branches: [ dev, master, front ]
   pull_request:
-    branches: [ dev, master, front  ]
+    branches: [ dev, master, front ]
 
 jobs:
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build:admin
+
   backend:
     runs-on: ubuntu-latest
     steps:
@@ -16,7 +27,6 @@ jobs:
           node-version: 22
           cache: 'npm'
       - run: npm ci
-      - run: npm run build:types
       - run: npm run build:backend
 
   frontend:
@@ -28,7 +38,6 @@ jobs:
           node-version: 22
           cache: 'npm'
       - run: npm ci
-      - run: npm run build:types
       - run: npm run build:front
 
   launcher:
@@ -40,5 +49,4 @@ jobs:
           node-version: 22
           cache: 'npm'
       - run: npm ci
-      - run: npm run build:types
       - run: npm run build:launcher

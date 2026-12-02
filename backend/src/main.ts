@@ -21,9 +21,12 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
 
-  // Allow your React frontend to talk to this backend
   app.enableCors({
-    origin: 'http://localhost:3000',
+    origin: [
+      'http://localhost:3000',
+      'http://localhost:3001', // Админка
+      'https://galaux.com', // Потенциальный прод
+    ],
     credentials: true,
   });
 

@@ -1,5 +1,5 @@
 import useSWR, { useSWRConfig } from 'swr';
-import { fetchAPI } from '../api';
+import { fetchAPI } from '@galaux/shared-ui';
 
 // Универсальный хук для GET-запросов с автоматическим кэшированием
 export function useApi<T>(endpoint: string | null) {

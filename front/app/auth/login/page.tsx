@@ -3,7 +3,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI } from '@galaux/shared-ui';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
