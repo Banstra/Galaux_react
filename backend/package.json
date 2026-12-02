@@ -22,6 +22,7 @@
     "postinstall": "prisma skills sync || exit 0"
   },
   "dependencies": {
+    "@galaux/shared-ui": "*",
     "@galaux/core-types": "*",
     "@nestjs/common": "^12.1.2",
     "@nestjs/config": "^12.1.1",

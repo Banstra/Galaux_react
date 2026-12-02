@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@galaux/shared-ui": "*",
+    "@galaux/core-types": "*",
     "@base-ui/react": "^1.8.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
