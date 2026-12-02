@@ -10,8 +10,6 @@ import {
   Request,
   ValidationPipe,
   Param,
-  UseInterceptors,
-  ClassSerializerInterceptor,
 } from '@nestjs/common';
 import { CreateUserDto } from '../dto/CreateUser.dto';
 import { UserService } from '../service/user.service';
@@ -23,13 +21,13 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
-import { UpdateUserDto } from '../dto/UpdateUse.dto';
-import { UserResponseDto } from '../../auth/dto/UserResponse.dto';
+import { UpdateUserDto } from '../dto/UpdateUser.dto';
+import { UserResponseDto } from '../dto/UserResponse.dto';
 import { plainToInstance } from 'class-transformer';
+import { UserShortResponseDto } from '../dto/UserShortResponse.dto';
 
 @ApiTags('Пользователи')
 @Controller('user')
-@UseInterceptors(ClassSerializerInterceptor)
 export class UserController {
   constructor(private userService: UserService) {}
 
@@ -41,7 +39,9 @@ export class UserController {
     @Body() createUserDto: CreateUserDto,
   ): Promise<UserResponseDto> {
     const user = await this.userService.createUser(createUserDto);
-    return plainToInstance(UserResponseDto, user, { excludeExtraneousValues: true });
+    return plainToInstance(UserResponseDto, user, {
+      excludeExtraneousValues: true,
+    });
   }
 
   @Patch('profile')
@@ -57,17 +57,38 @@ export class UserController {
       req.user.id,
       updateUserDto,
     );
-    return plainToInstance(UserResponseDto, user, { excludeExtraneousValues: true });
+    return plainToInstance(UserResponseDto, user, {
+      excludeExtraneousValues: true,
+    });
   }
 
   @Get()
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'limit', required: false, example: 20 })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      properties: {
+        data: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/UserResponseDto' },
+        },
+        total: { type: 'number' },
+        page: { type: 'number' },
+        limit: { type: 'number' },
+      },
+    },
+  })
   async findAll(@Query('page') page = 1, @Query('limit') limit = 20) {
     const result = await this.userService.findAll(Number(page), Number(limit));
+
     return {
       ...result,
-      data: result.data.map((user) => plainToInstance(UserResponseDto, user, { excludeExtraneousValues: true })),
+      data: result.data.map((user) =>
+        plainToInstance(UserResponseDto, user, {
+          excludeExtraneousValues: true,
+        }),
+      ),
     };
   }
 
@@ -78,16 +99,23 @@ export class UserController {
     description: 'Поисковый запрос по нику',
     example: 'test',
   })
-  @ApiOkResponse({ type: [UserResponseDto] })
-  async search(@Query('q') query: string): Promise<UserResponseDto[]> {
+  @ApiOkResponse({ type: [UserShortResponseDto] })
+  async search(@Query('q') query: string): Promise<UserShortResponseDto[]> {
     const users = await this.userService.searchByUsername(query);
-    return users.map((user) => plainToInstance(UserResponseDto, user, { excludeExtraneousValues: true }));
+
+    return users.map((user) =>
+      plainToInstance(UserShortResponseDto, user, {
+        excludeExtraneousValues: true,
+      }),
+    );
   }
 
   @Get(':id')
   @ApiOkResponse({ type: UserResponseDto })
-  async findById(@Param('id') id: string): Promise<UserResponseDto> {
+  async findById(@Param('id') id: number): Promise<UserResponseDto> {
     const user = await this.userService.findById(id);
-    return plainToInstance(UserResponseDto, user, { excludeExtraneousValues: true });
+    return plainToInstance(UserResponseDto, user, {
+      excludeExtraneousValues: true,
+    });
   }
 }

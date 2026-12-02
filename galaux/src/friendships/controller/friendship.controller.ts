@@ -22,7 +22,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { UserResponseDto } from '../../auth/dto/UserResponse.dto';
+import { UserResponseDto } from '../../users/dto/UserResponse.dto';
 
 @ApiTags('Друзья')
 @Controller('friendship')
@@ -39,7 +39,7 @@ export class FriendshipController {
   })
   async sendRequest(
     @Request() req: any,
-    @Param('addresseeId') addresseeId: string,
+    @Param('addresseeId') addresseeId: number,
   ) {
     return this.friendshipsService.sendRequest(req.user.id, addresseeId);
   }
@@ -49,7 +49,7 @@ export class FriendshipController {
   @ApiBearerAuth('access-token')
   async respond(
     @Request() req: any,
-    @Param('requesterId') requesterId: string,
+    @Param('requesterId') requesterId: number,
     @Body() dto: UpdateFriendshipDto,
   ) {
     return this.friendshipsService.updateStatus(
@@ -62,7 +62,7 @@ export class FriendshipController {
   @Delete(':friendId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  async deleteFriend(@Request() req: any, @Param('friendId') friendId: string) {
+  async deleteFriend(@Request() req: any, @Param('friendId') friendId: number) {
     return this.friendshipsService.deleteFriend(req.user.id, friendId);
   }
 

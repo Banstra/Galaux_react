@@ -5,11 +5,11 @@ import { UsersEntity } from './Users.entity';
 @Index('message_reactions_pkey', ['messageId', 'userId'], { unique: true })
 @Entity('message_reactions', { schema: 'public' })
 export class MessageReactionsEntity {
-  @Column('bigint', { primary: true, name: 'message_id' })
-  messageId!: string;
+  @Column('integer', { primary: true, name: 'message_id' })
+  messageId!: number;
 
-  @Column('bigint', { primary: true, name: 'user_id' })
-  userId!: string;
+  @Column('integer', { primary: true, name: 'user_id' })
+  userId!: number;
 
   @Column('character varying', { name: 'reaction', length: 20 })
   reaction!: string;

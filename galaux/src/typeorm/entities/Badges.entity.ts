@@ -9,8 +9,8 @@ import { CosmeticsCategory } from '@galaux/core-types';
 
 @Entity('badges', { schema: 'public' })
 export class BadgesEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'name', length: 100 })
   name!: string;

@@ -4,16 +4,16 @@ import { Exclude, Expose } from 'class-transformer';
 @Exclude()
 export class MessageResponseDto {
   @Expose()
-  @ApiProperty({ example: '1' })
-  id: string;
+  @ApiProperty({ example: 1 })
+  id: number;
 
   @Expose()
-  @ApiProperty({ example: '3' })
-  senderId: string;
+  @ApiProperty({ example: 3 })
+  senderId: number;
 
   @Expose()
-  @ApiProperty({ example: '5' })
-  receiverId: string;
+  @ApiProperty({ example: 5 })
+  receiverId: number;
 
   @Expose()
   @ApiProperty({ example: 'Привет, как дела?' })

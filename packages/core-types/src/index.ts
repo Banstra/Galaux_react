@@ -26,11 +26,16 @@ export enum UserAction {
     SERVER_MOD_ADD = 'SERVER_MOD_ADD'}
 export enum CosmeticsCategory { EVENT = 'EVENT', ACHIEVEMENT = 'ACHIEVEMENT', LAUNCHER_AGE = 'LAUNCHER_AGE', SHOP = 'SHOP', OTHER = 'OTHER' }
 
+export interface UserCustomsDto {
+    avatarUrl: string | null;
+    skinUrl: string | null;
+    bio: string | null;
+    activeBannerId: number | null;
+}
 export interface UserShortDto {
     id: number;
     username: string;
     displayName: string | null;
-    avatarUrl: string | null;
     isOnline: boolean;
 }
 
@@ -45,14 +50,14 @@ export interface UserProfileDto extends UserDto {
     profileInfo: string | null;
     telegramLink: string | null;
     discordLink: string | null;
-    activeBannerId: number | null;
+    customs: UserCustomsDto | null;
     badges: UserBadgeDto[];
 }
 
 export interface AuthResponseDto {
     accessToken: string;
     refreshToken: string;
-    user: UserDto;
+    user: UserShortDto;
 }
 
 export interface BadgeDto {
@@ -85,7 +90,7 @@ export interface ModEngineVersionDto {
     id: number;
     engineName: string;
     version: string;
-    mcVersionId: number;
+    mcVersionId: string;
 }
 
 export interface ModDto {
@@ -122,7 +127,7 @@ export interface ServerDto {
 
 export interface ServerStatsDto {
     recordedAt: string;
-    playerCount: number;
+    playerCount: string;
 }
 
 export interface PostImageDto {
@@ -133,7 +138,7 @@ export interface PostImageDto {
 
 export interface PostDto {
     id: number;
-    serverId: number;
+    serverId: number | null;
     author: UserShortDto;
     title: string;
     content: string;

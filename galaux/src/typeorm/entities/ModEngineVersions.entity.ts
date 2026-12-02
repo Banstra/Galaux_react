@@ -15,8 +15,8 @@ import { McVersionsEntity } from './McVersions.entity';
 )
 @Entity('mod_engine_versions', { schema: 'public' })
 export class ModEngineVersionsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'engine_name', length: 50 })
   engineName!: string;

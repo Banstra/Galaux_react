@@ -3,6 +3,7 @@ import {
   IsOptional,
   IsNotEmpty,
   MaxLength,
+  IsNumber,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -29,9 +30,9 @@ export class CreatePostDto {
     description: 'ID сервера (если пусто - пост в личную ленту)',
     required: false,
   })
-  @IsString()
+  @IsNumber()
   @IsOptional()
-  serverId?: string;
+  serverId?: number;
 
   @ApiProperty({
     description: 'Массив URL картинок (если загружены)',

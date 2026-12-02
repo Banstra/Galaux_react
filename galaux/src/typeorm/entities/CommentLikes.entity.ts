@@ -4,11 +4,11 @@ import { UsersEntity } from './Users.entity';
 
 @Entity('comment_likes', { schema: 'public' })
 export class CommentLikesEntity {
-  @Column('bigint', { primary: true, name: 'user_id' })
-  userId!: string;
+  @Column('integer', { primary: true, name: 'user_id' })
+  userId!: number;
 
-  @Column('bigint', { primary: true, name: 'comment_id' })
-  commentId!: string;
+  @Column('integer', { primary: true, name: 'comment_id' })
+  commentId!: number;
 
   @Column('timestamp with time zone', {
     name: 'created_at',

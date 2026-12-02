@@ -9,6 +9,8 @@ import {
   Query,
   Delete,
   Patch,
+  DefaultValuePipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { CreatePostDto } from '../dto/CreatePost.dto';
 import { PostService } from '../service/post.service';
@@ -23,6 +25,7 @@ import {
 import { PostResponseDto } from '../dto/PostResponse.dto';
 import { UpdatePostDto } from '../dto/UpdatePost.dto';
 import { LikeResponseDto } from '../dto/LikeResponse.dto';
+import { plainToInstance } from 'class-transformer';
 
 @ApiTags('Посты')
 @Controller('post')
@@ -34,11 +37,25 @@ export class PostController {
   @ApiBearerAuth('access-token')
   @ApiBody({ type: CreatePostDto })
   @ApiOkResponse({ type: PostResponseDto })
-  async create(@Request() req: any, @Body() createPostDto: CreatePostDto) {
-    return this.postsService.createPost(
+  async create(
+    @Request() req: any,
+    @Body() createPostDto: CreatePostDto,
+  ): Promise<PostResponseDto> {
+    const post = await this.postsService.createPost(
       req.user.id,
       req.user.role,
       createPostDto,
+    );
+
+    return plainToInstance(
+      PostResponseDto,
+      {
+        ...post,
+        images: post.postImages,
+        likesCount: 0,
+        isLikedByMe: false,
+      },
+      { excludeExtraneousValues: true },
     );
   }
 
@@ -49,24 +66,44 @@ export class PostController {
   @ApiQuery({ name: 'limit', required: false, example: 20 })
   @ApiOkResponse({ type: [PostResponseDto] })
   async getFeed(
-    @Query('page') page = 1,
-    @Query('limit') limit = 20,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Request() req: any,
-  ) {
+  ): Promise<PostResponseDto[]> {
     const currentUserId = req.user?.id;
-    return this.postsService.getFeed(
-      Number(page),
-      Number(limit),
+
+    const { entities, raw } = await this.postsService.getFeed(
+      page,
+      limit,
       currentUserId,
     );
+    return entities.map((post, index) => {
+      const r = raw[index];
+      return plainToInstance(
+        PostResponseDto,
+        {
+          ...post,
+          images: post.postImages,
+          likesCount: Number(r?.likes_count) || 0,
+          isLikedByMe: currentUserId ? Boolean(r?.is_liked_by_me) : false,
+        },
+        { excludeExtraneousValues: true },
+      );
+    });
   }
 
   @Post(':id/like')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: LikeResponseDto })
-  async toggleLike(@Request() req: any, @Param('id') postId: string) {
-    return this.postsService.toggleLike(req.user.id, postId);
+  async toggleLike(
+    @Request() req: any,
+    @Param('id') postId: number,
+  ): Promise<LikeResponseDto> {
+    const result = await this.postsService.toggleLike(req.user.id, postId);
+    return plainToInstance(LikeResponseDto, result, {
+      excludeExtraneousValues: true,
+    });
   }
 
   @Patch(':id')
@@ -76,16 +113,31 @@ export class PostController {
   @ApiOkResponse({ type: PostResponseDto })
   async updatePost(
     @Request() req: any,
-    @Param('id') postId: string,
+    @Param('id') postId: number,
     @Body() updatePostDto: UpdatePostDto,
-  ) {
-    return this.postsService.updatePost(req.user.id, postId, updatePostDto);
+  ): Promise<PostResponseDto> {
+    const post = await this.postsService.updatePost(
+      req.user.id,
+      postId,
+      updatePostDto,
+    );
+
+    return plainToInstance(
+      PostResponseDto,
+      {
+        ...post,
+        images: post.postImages,
+        likesCount: 0,
+        isLikedByMe: false,
+      },
+      { excludeExtraneousValues: true },
+    );
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  async deletePost(@Request() req: any, @Param('id') postId: string) {
+  async deletePost(@Request() req: any, @Param('id') postId: number) {
     return this.postsService.deletePost(req.user.id, postId);
   }
 }

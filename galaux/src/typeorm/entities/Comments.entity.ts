@@ -16,11 +16,11 @@ import { CommentStatus } from '@galaux/core-types';
 @Index('comments_post_id_status_idx', ['postId', 'status'], {})
 @Entity('comments', { schema: 'public' })
 export class CommentsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'post_id' })
-  postId!: string;
+  @Column('integer', { name: 'post_id' })
+  postId!: number;
 
   @Column('text', { name: 'content' })
   content!: string;

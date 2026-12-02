@@ -16,14 +16,14 @@ import { UsersEntity } from "./Users.entity";
 @Index('messages_receiver_id_read_at_idx', ['receiverId', 'readAt'], {})
 @Entity('messages', { schema: 'public' })
 export class MessagesEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'sender_id' })
-  senderId!: string;
+  @Column('integer', { name: 'sender_id' })
+  senderId!: number;
 
-  @Column('bigint', { name: 'receiver_id' })
-  receiverId!: string;
+  @Column('integer', { name: 'receiver_id' })
+  receiverId!: number;
 
   @Column('text', { name: 'content' })
   content!: string;

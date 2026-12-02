@@ -12,8 +12,8 @@ import { ServersEntity } from './Servers.entity';
 
 @Entity('modpacks', { schema: 'public' })
 export class ModpacksEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'name', length: 255 })
   name!: string;

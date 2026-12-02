@@ -5,11 +5,11 @@ import { UsersEntity } from './Users.entity';
 @Index('user_badges_pkey', ['badgeId', 'userId'], { unique: true })
 @Entity('user_badges', { schema: 'public' })
 export class UserBadgesEntity {
-  @Column('bigint', { primary: true, name: 'user_id' })
-  userId!: string;
+  @Column('integer', { primary: true, name: 'user_id' })
+  userId!: number;
 
-  @Column('bigint', { primary: true, name: 'badge_id' })
-  badgeId!: string;
+  @Column('integer', { primary: true, name: 'badge_id' })
+  badgeId!: number;
 
   @Column('timestamp with time zone', {
     name: 'awarded_at',
