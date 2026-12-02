@@ -65,25 +65,28 @@ export class FriendshipService {
     const requester = await this.userRepo.findOne({
       where: { id: requesterId },
     });
-
-    if (!requester) {
-      throw new NotFoundException(`Requester with ID ${requesterId} not found`);
-    }
+    if (!requester) throw new NotFoundException(`Requester not found`);
 
     const addressee = await this.userRepo.findOne({
       where: { id: addresseeId },
     });
-
-    if (!addressee) {
-      throw new NotFoundException(`Addressee with ID ${addresseeId} not found`);
-    }
+    if (!addressee) throw new NotFoundException(`Addressee not found`);
 
     const friendship = this.friendshipRepo.create({
       requester: requester,
       addressee: addressee,
       status: FriendshipStatus.PENDING,
     });
-    return this.friendshipRepo.save(friendship);
+
+    await this.friendshipRepo.save(friendship);
+
+    return this.friendshipRepo.findOne({
+      where: { id: friendship.id },
+      relations: {
+        requester: { userCustoms: true },
+        addressee: { userCustoms: true },
+      },
+    });
   }
 
   async updateStatus(
@@ -108,6 +111,8 @@ export class FriendshipService {
       .createQueryBuilder('friendship')
       .innerJoinAndSelect('friendship.requester', 'requester')
       .innerJoinAndSelect('friendship.addressee', 'addressee')
+      .leftJoinAndSelect('requester.userCustoms', 'requesterCustoms')
+      .leftJoinAndSelect('addressee.userCustoms', 'addresseeCustoms')
       .where('friendship.status = :status', {
         status: FriendshipStatus.ACCEPTED,
       })
@@ -118,7 +123,6 @@ export class FriendshipService {
       .skip((page - 1) * limit)
       .take(limit)
       .getMany();
-
     return friendships.map((f) =>
       f.requester.id === userId ? f.addressee : f.requester,
     );

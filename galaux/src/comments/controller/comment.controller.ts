@@ -11,6 +11,7 @@ import {
   DefaultValuePipe,
   ParseIntPipe,
 } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
 import { CommentService } from '../service/comment.service';
 import { CreateCommentDto } from '../dto/CreateComment.dto';
 import { CommentResponseDto } from '../dto/CommentResponse.dto';
@@ -38,10 +39,17 @@ export class CommentController {
   @ApiOkResponse({ type: CommentResponseDto })
   async createComment(
     @Request() req: any,
-    @Param('postId') postId: number,
+    @Param('postId', ParseIntPipe) postId: number,
     @Body() dto: CreateCommentDto,
-  ) {
-    return this.commentService.createComment(req.user.id, postId, dto);
+  ): Promise<CommentResponseDto> {
+    const comment = await this.commentService.createComment(
+      req.user.id,
+      postId,
+      dto,
+    );
+    return plainToInstance(CommentResponseDto, comment, {
+      excludeExtraneousValues: true,
+    });
   }
 
   @Get('post/:postId')
@@ -50,7 +58,7 @@ export class CommentController {
   @ApiQuery({ name: 'limit', required: false, example: 20 })
   @ApiOkResponse({ type: PaginatedCommentResponseDto })
   async getComments(
-    @Param('postId') postId: number,
+    @Param('postId', ParseIntPipe) postId: number,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
   ): Promise<PaginatedCommentResponseDto> {
@@ -61,7 +69,10 @@ export class CommentController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
   @ApiParam({ name: 'id', description: 'ID комментария', example: 1 })
-  async deleteComment(@Request() req: any, @Param('id') commentId: number) {
+  async deleteComment(
+    @Request() req: any,
+    @Param('id', ParseIntPipe) commentId: number,
+  ) {
     return this.commentService.deleteComment(req.user.id, commentId);
   }
 }
