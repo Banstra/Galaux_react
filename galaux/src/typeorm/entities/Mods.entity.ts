@@ -12,8 +12,8 @@ import { McVersionsEntity } from './McVersions.entity';
 @Index('mods_slug_key', ['slug'], { unique: true })
 @Entity('mods', { schema: 'public' })
 export class ModsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'name', length: 255 })
   name!: string;

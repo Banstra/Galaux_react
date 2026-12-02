@@ -6,7 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UserService } from '../../users/service/user.service';
 import * as argon2 from 'argon2';
 import { plainToInstance } from 'class-transformer';
-import { UserResponseDto } from '../dto/UserResponse.dto';
+import { UserResponseDto } from '../../users/dto/UserResponse.dto';
 import { IUser } from '../../utils/types';
 
 @Injectable()
@@ -16,7 +16,7 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async getProfile(userId: string): Promise<UserResponseDto> {
+  async getProfile(userId: number): Promise<UserResponseDto> {
     const user = await this.usersService.findById(userId);
     return plainToInstance(UserResponseDto, user);
   }

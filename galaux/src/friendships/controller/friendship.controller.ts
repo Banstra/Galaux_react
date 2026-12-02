@@ -22,7 +22,9 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { UserResponseDto } from '../../auth/dto/UserResponse.dto';
+import { FriendshipResponseDto } from '../dto/FriendshipResponse.dto';
+import { plainToInstance } from 'class-transformer';
+import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
 
 @ApiTags('Друзья')
 @Controller('friendship')
@@ -37,11 +39,18 @@ export class FriendshipController {
     description: 'ID пользователя, которому отправляем запрос',
     example: '2',
   })
+  @ApiOkResponse({ type: FriendshipResponseDto })
   async sendRequest(
     @Request() req: any,
-    @Param('addresseeId') addresseeId: string,
-  ) {
-    return this.friendshipsService.sendRequest(req.user.id, addresseeId);
+    @Param('addresseeId') addresseeId: number,
+  ): Promise<FriendshipResponseDto> {
+    const friendship = await this.friendshipsService.sendRequest(
+      req.user.id,
+      addresseeId,
+    );
+    return plainToInstance(FriendshipResponseDto, friendship, {
+      excludeExtraneousValues: true,
+    });
   }
 
   @Patch(':requesterId/respond')
@@ -49,7 +58,7 @@ export class FriendshipController {
   @ApiBearerAuth('access-token')
   async respond(
     @Request() req: any,
-    @Param('requesterId') requesterId: string,
+    @Param('requesterId') requesterId: number,
     @Body() dto: UpdateFriendshipDto,
   ) {
     return this.friendshipsService.updateStatus(
@@ -62,7 +71,7 @@ export class FriendshipController {
   @Delete(':friendId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  async deleteFriend(@Request() req: any, @Param('friendId') friendId: string) {
+  async deleteFriend(@Request() req: any, @Param('friendId') friendId: number) {
     return this.friendshipsService.deleteFriend(req.user.id, friendId);
   }
 
@@ -71,12 +80,21 @@ export class FriendshipController {
   @ApiBearerAuth('access-token')
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'limit', required: false, example: 20 })
-  @ApiOkResponse({ type: [UserResponseDto] })
+  @ApiOkResponse({ type: [UserShortResponseDto] })
   async getFriends(
     @Request() req: any,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
-  ) {
-    return this.friendshipsService.getFriends(req.user.id, page, limit);
+  ): Promise<UserShortResponseDto[]> {
+    const friends = await this.friendshipsService.getFriends(
+      req.user.id,
+      page,
+      limit,
+    );
+    return friends.map((friend) =>
+      plainToInstance(UserShortResponseDto, friend, {
+        excludeExtraneousValues: true,
+      }),
+    );
   }
 }

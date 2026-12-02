@@ -18,14 +18,14 @@ import { ServersEntity } from './Servers.entity';
 @Index('bans_banned_by_idx', ['bannedBy'], {})
 @Entity('bans', { schema: 'public' })
 export class BansEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
-  @Column('bigint', { name: 'user_id' })
-  userId!: string;
+  @Column('integer', { name: 'user_id' })
+  userId!: number;
 
-  @Column('bigint', { name: 'server_id' })
-  serverId!: string;
+  @Column('integer', { name: 'server_id' })
+  serverId!: number;
 
   @Column('bigint', { name: 'banned_by' })
   bannedBy!: string;

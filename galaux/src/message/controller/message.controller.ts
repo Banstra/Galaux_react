@@ -42,7 +42,7 @@ export class MessageController {
   @Patch(':id/read')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  async markAsRead(@Request() req: any, @Param('id') messageId: string) {
+  async markAsRead(@Request() req: any, @Param('id') messageId: number) {
     return this.messageService.markAsRead(req.user.id, messageId);
   }
 }

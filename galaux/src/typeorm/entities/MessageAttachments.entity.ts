@@ -11,8 +11,8 @@ import { MessagesEntity } from './Messages.entity';
 @Index('message_attachments_pkey', ['id'], { unique: true })
 @Entity('message_attachments', { schema: 'public' })
 export class MessageAttachmentsEntity {
-  @PrimaryGeneratedColumn({ type: 'bigint', name: 'id' })
-  id!: string;
+  @PrimaryGeneratedColumn('increment')
+  id!: number;
 
   @Column('character varying', { name: 'file_url', length: 255 })
   fileUrl!: string;

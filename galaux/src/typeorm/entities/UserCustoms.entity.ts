@@ -12,8 +12,8 @@ import { UsersEntity } from './Users.entity';
 @Index('user_customs_pkey', ['userId'], { unique: true })
 @Entity('user_customs', { schema: 'public' })
 export class UserCustomsEntity {
-  @Column('bigint', { primary: true, name: 'user_id' })
-  userId!: string;
+  @Column('integer', { primary: true, name: 'user_id' })
+  userId!: number;
 
   @Column('character varying', {
     name: 'avatar_url',
