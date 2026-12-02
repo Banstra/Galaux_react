@@ -23,6 +23,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { UserResponseDto } from '../../users/dto/UserResponse.dto';
+import { FriendshipResponseDto } from '../dto/FriendshipResponse.dto';
+import { plainToInstance } from 'class-transformer';
+import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
 
 @ApiTags('Друзья')
 @Controller('friendship')
@@ -37,11 +40,18 @@ export class FriendshipController {
     description: 'ID пользователя, которому отправляем запрос',
     example: '2',
   })
+  @ApiOkResponse({ type: FriendshipResponseDto })
   async sendRequest(
     @Request() req: any,
     @Param('addresseeId') addresseeId: number,
-  ) {
-    return this.friendshipsService.sendRequest(req.user.id, addresseeId);
+  ): Promise<FriendshipResponseDto> {
+    const friendship = await this.friendshipsService.sendRequest(
+      req.user.id,
+      addresseeId,
+    );
+    return plainToInstance(FriendshipResponseDto, friendship, {
+      excludeExtraneousValues: true,
+    });
   }
 
   @Patch(':requesterId/respond')
@@ -71,12 +81,21 @@ export class FriendshipController {
   @ApiBearerAuth('access-token')
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'limit', required: false, example: 20 })
-  @ApiOkResponse({ type: [UserResponseDto] })
+  @ApiOkResponse({ type: [UserShortResponseDto] })
   async getFriends(
     @Request() req: any,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
-  ) {
-    return this.friendshipsService.getFriends(req.user.id, page, limit);
+  ): Promise<UserShortResponseDto[]> {
+    const friends = await this.friendshipsService.getFriends(
+      req.user.id,
+      page,
+      limit,
+    );
+    return friends.map((friend) =>
+      plainToInstance(UserShortResponseDto, friend, {
+        excludeExtraneousValues: true,
+      }),
+    );
   }
 }

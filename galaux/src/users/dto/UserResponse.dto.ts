@@ -14,7 +14,12 @@ export class UserResponseDto implements UserProfileDto {
   username: string;
 
   @Expose()
-  @ApiProperty({ description: 'Отображаемое имя', nullable: true })
+  @ApiProperty({
+    type: 'string',
+    description: 'Отображаемое имя',
+    example: 'Мое Имя',
+    nullable: true,
+  })
   displayName: string | null;
 
   @Expose()
@@ -38,15 +43,30 @@ export class UserResponseDto implements UserProfileDto {
   createdAt: string;
 
   @Expose()
-  @ApiProperty({ description: 'Информация профиля', nullable: true })
+  @ApiProperty({
+    type: 'string',
+    description: 'Информация профиля',
+    example: '**Люблю** майнкрафт',
+    nullable: true,
+  })
   profileInfo: string | null;
 
   @Expose()
-  @ApiProperty({ description: 'Telegram ссылка', nullable: true })
+  @ApiProperty({
+    type: 'string',
+    description: 'Telegram ссылка',
+    example: 'https://t.me/username',
+    nullable: true,
+  })
   telegramLink: string | null;
 
   @Expose()
-  @ApiProperty({ description: 'Discord ссылка', nullable: true })
+  @ApiProperty({
+    type: 'string',
+    description: 'Discord ссылка',
+    example: 'https://discord.gg/invite',
+    nullable: true,
+  })
   discordLink: string | null;
 
   @Expose({ name: 'userCustoms' })
