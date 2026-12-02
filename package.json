@@ -1,6 +1,21 @@
 {
-  "dependencies": {
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+  "name": "galaux-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "front",
+    "launcher",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:types": "npm run build --workspace=@galaux/core-types",
+    "build:backend": "npm run build --workspace=backend",
+    "build:front": "npm run build --workspace=front",
+    "build:launcher": "npm run build --workspace=launcher",
+    "dev:backend": "npm run start:dev --workspace=backend",
+    "dev:front": "npm run dev --workspace=front",
+    "dev:launcher": "npm run dev --workspace=launcher",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:front\" \"npm run dev:launcher\""
   }
 }

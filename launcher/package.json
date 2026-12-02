@@ -1,0 +1,29 @@
+{
+  "name": "galaux_desktop",
+  "version": "1.0.0",
+  "description": "Minecraft launcher Galaux Desktop",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^6",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@galaux/core-types": "*",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-router-dom": "^7.18.7"
+  }
+}
