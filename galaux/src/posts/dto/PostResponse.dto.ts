@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude, Expose, Type } from 'class-transformer';
-import * as coreTypes from '@galaux/core-types';
 import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
 import { PostDto } from '@galaux/core-types';
 import { PostImageResponseDto } from './PostImageResponse.dto';

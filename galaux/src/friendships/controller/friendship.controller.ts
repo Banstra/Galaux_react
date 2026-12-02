@@ -22,7 +22,6 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { UserResponseDto } from '../../users/dto/UserResponse.dto';
 import { FriendshipResponseDto } from '../dto/FriendshipResponse.dto';
 import { plainToInstance } from 'class-transformer';
 import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
