@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchAPI } from '@/lib/api';
+import { fetchAPI } from '@galaux/shared-ui';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import ConfirmModal from '../_components/ConfirmModal';
 import UserProfileView from '../_components/UserProfileView';
