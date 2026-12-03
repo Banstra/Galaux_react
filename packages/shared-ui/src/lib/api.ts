@@ -1,66 +1,53 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-const KEY = 'galaux-auth';
+export class ApiClient {
+    private readonly baseUrl: string;
+    private token: string | null = null;
 
-function getToken(): string | null {
-    if (typeof window === 'undefined') return null;
+    constructor(baseUrl: string) {
+        this.baseUrl = baseUrl;
+    }
 
-    const raw =
-        localStorage.getItem(KEY) ??
-        sessionStorage.getItem(KEY) ??
-        localStorage.getItem('galaux-auth-storage');
+    setToken(token: string | null) {
+        this.token = token;
+    }
 
-    if (!raw) return null;
+    private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+            ...(options.headers as Record<string, string>),
+        };
 
-    try {
-        const p = JSON.parse(raw);
-        const extractedToken = p.token ?? p.state?.token ?? null;
+        if (this.token) {
+            headers['Authorization'] = `Bearer ${this.token}`;
+        }
 
-        return typeof extractedToken === 'string' && extractedToken.length > 0
-            ? extractedToken
-            : null;
-    } catch {
-        return null;
+        const response = await fetch(`${this.baseUrl}${endpoint}`, {
+            ...options,
+            headers,
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `API Error: ${response.status}`);
+        }
+
+        return response.json();
+    }
+
+    async get<T>(endpoint: string): Promise<T> {
+        return this.request<T>(endpoint, { method: 'GET' });
+    }
+
+    async post<T>(endpoint: string, body: any): Promise<T> {
+        return this.request<T>(endpoint, { method: 'POST', body: JSON.stringify(body) });
+    }
+
+    async patch<T>(endpoint: string, body: any): Promise<T> {
+        return this.request<T>(endpoint, { method: 'PATCH', body: JSON.stringify(body) });
+    }
+
+    async delete<T>(endpoint: string): Promise<T> {
+        return this.request<T>(endpoint, { method: 'DELETE' });
     }
 }
 
-export async function fetchAPI<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const token = getToken();
-
-    if (process.env.NODE_ENV === 'development') {
-        console.log('🔑 [API] Endpoint:', endpoint);
-        console.log(
-            '🔑 [API] Token type:',
-            typeof token,
-            '| Value:',
-            token ? `${token.substring(0, 15)}...` : 'NULL',
-        );
-    }
-
-    const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        ...(options.headers as Record<string, string>),
-    };
-
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    if (process.env.NODE_ENV === 'development') {
-        console.log('[API] Итоговые headers:', headers);
-    }
-
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-    });
-
-    if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: 'Request failed' }));
-        const msg = Array.isArray(err.message)
-            ? err.message.join('. ')
-            : err.message;
-        throw new Error(msg || `Request failed with status ${res.status}`);
-    }
-    const text = await res.text();
-    return text ? JSON.parse(text) : ({} as T);
-}
+export const api = new ApiClient(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000');
