@@ -31,16 +31,20 @@ export class UserService {
       email: createUserDto.email,
       passwordHash: await argon2.hash(createUserDto.password),
       username: createUserDto.username,
-      role: UserRole.PLAYER,
+      userRoles: [{ role: UserRole.PLAYER }],
       balance: '0',
       isOnline: false,
     });
 
-    return this.userRepository.save(newUser);
+    const savedUser = await this.userRepository.save(newUser);
+    return this.findById(savedUser.id);
   }
 
   async findByUsername(username: string): Promise<UsersEntity | null> {
-    return this.userRepository.findOne({ where: { username } });
+    return this.userRepository.findOne({
+      where: { username },
+      relations: { userRoles: true },
+    });
   }
 
   // пригодится для авторизации через сторонние сервисы потом
@@ -55,7 +59,6 @@ export class UserService {
   //       username: profile.displayName || profile.email.split('@')[0],
   //       isOnline: false,
   //       balance: '0',
-  //       role: UserRole.PLAYER,
   //       // passwordHash: '',
   //     });
   //     await this.userRepository.save(user);
@@ -69,7 +72,7 @@ export class UserService {
   ): Promise<UsersEntity> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      relations: { userCustoms: true },
+      relations: { userCustoms: true, userRoles: true },
     });
 
     if (!user) throw new NotFoundException('User not found');
@@ -108,6 +111,7 @@ export class UserService {
     const [users, total] = await this.userRepository.findAndCount({
       relations: {
         userCustoms: true,
+        userRoles: true,
       },
       skip: (page - 1) * limit,
       take: limit,
@@ -122,7 +126,8 @@ export class UserService {
       where: { id },
       relations: {
         userCustoms: true,
-        userBadges: true
+        userBadges: true,
+        userRoles: true,
       },
     });
 

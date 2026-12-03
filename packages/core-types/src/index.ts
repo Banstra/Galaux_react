@@ -1,4 +1,5 @@
-export enum UserRole { ADMIN = 'ADMIN', PLAYER = 'PLAYER', MODERATOR = 'MODERATOR', OPERATOR = 'OPERATOR', SUPPORT = 'SUPPORT' }
+export enum UserRole { ADMIN = 'ADMIN', PLAYER = 'PLAYER', MODERATOR = 'MODERATOR', OPERATOR = 'OPERATOR', SUPPORT = 'SUPPORT', OWNER = 'OWNER' }
+export enum ServerOwnerRole { OWNER = 'OWNER', ADMIN = 'ADMIN', MODERATOR = 'MODERATOR' }
 export enum TransactionStatus { PENDING = 'PENDING', SUCCESS = 'SUCCESS', FAILED = 'FAILED', REFUNDED = 'REFUNDED' }
 export enum ProductStatus { IN_STOCK = 'IN_STOCK', OUT_OF_STOCK = 'OUT_OF_STOCK' }
 export enum CommentStatus { PENDING = 'PENDING', APPROVED = 'APPROVED', DECLINED = 'DECLINED' }
@@ -23,7 +24,8 @@ export enum UserAction {
     FRIEND_REQUEST = 'FRIEND_REQUEST',
     FRIEND_ACCEPT = 'FRIEND_ACCEPT',
     SERVER_CREATE = 'SERVER_CREATE',
-    SERVER_MOD_ADD = 'SERVER_MOD_ADD'}
+    SERVER_MOD_ADD = 'SERVER_MOD_ADD'
+}
 export enum CosmeticsCategory { EVENT = 'EVENT', ACHIEVEMENT = 'ACHIEVEMENT', LAUNCHER_AGE = 'LAUNCHER_AGE', SHOP = 'SHOP', OTHER = 'OTHER' }
 
 export interface UserCustomsDto {
@@ -41,7 +43,7 @@ export interface UserShortDto {
 
 export interface UserDto extends UserShortDto {
     email: string;
-    role: UserRole;
+    roles: UserRole[];
     balance: number;
     createdAt: string;
 }
@@ -96,10 +98,21 @@ export interface ModEngineVersionDto {
 export interface ModDto {
     id: number;
     name: string;
-    slug: string;
+    slug: string | null;
     description: string | null;
     iconUrl: string | null;
     version: string;
+}
+
+export interface ModCatalogDto {
+    id: number;
+    name: string;
+    slug: string | null;
+    description: string | null;
+    iconUrl: string | null;
+    modrinthId: string | null;
+    curseforgeId: string | null;
+    mcVersionIds: number[];
 }
 
 export interface ModpackDto {
@@ -116,11 +129,11 @@ export interface ServerDto {
     id: number;
     name: string;
     ip: string;
-    status: 'online' | 'offline';
+    status: string;
     description: string | null;
     isWhitelist: boolean;
     onlinePlayers: number;
-    maxPlayers: number;
+    maxPlayers: number | null;
     modpack: ModpackDto | null;
     owners: UserShortDto[];
 }

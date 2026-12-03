@@ -31,6 +31,39 @@
 $ npm install
 ```
 
+## Database migrations
+
+The backend uses TypeORM migrations; schema synchronization is disabled. The
+same database options are used by NestJS and the TypeORM CLI. Set
+`DATABASE_HOST`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and `DATABASE_NAME`
+in `backend/.env` or in the process environment. `DATABASE_PORT` is optional
+and defaults to `5432`.
+
+Run these commands from the repository root:
+
+```bash
+# See which migrations have and have not been applied
+npm run migration:show --workspace=backend
+
+# Apply pending migrations
+npm run migration:run --workspace=backend
+
+# Generate a migration after changing entities
+npm run migration:generate --workspace=backend -- src/database/migrations/DescribeChange
+
+# Create an empty migration to write manually
+npm run migration:create --workspace=backend -- src/database/migrations/DescribeChange
+
+# Revert the most recently applied migration
+npm run migration:revert --workspace=backend
+```
+
+Review generated migrations before applying them. Apply migrations explicitly
+before deploying the application; they are not run automatically at startup.
+For production, build the backend first, then use the `migration:show:prod`,
+`migration:run:prod`, or `migration:revert:prod` scripts. These load the
+compiled `dist/database/data-source.js` and do not require `ts-node`.
+
 ## Compile and run the project
 
 ```bash

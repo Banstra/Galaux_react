@@ -94,18 +94,21 @@ export default function UsersPage() {
                             </td>
                         </tr>
                     ) : (
-                        users.map((user) => (
+                        users.map((user) => {
+                            const roles = user.roles || [];
+                            const roleClass = roles.includes(UserRole.ADMIN)
+                                ? 'bg-red-900/30 text-red-400'
+                                : roles.includes(UserRole.MODERATOR)
+                                    ? 'bg-blue-900/30 text-blue-400'
+                                    : 'bg-gray-800 text-gray-300';
+                            return (
                             <tr key={user.id} className="hover:bg-gray-800/50 transition-colors">
                                 <td className="px-6 py-4 font-mono text-gray-500">{user.id}</td>
                                 <td className="px-6 py-4 font-medium text-white">{user.username}</td>
                                 <td className="px-6 py-4">{user.email}</td>
                                 <td className="px-6 py-4">
-                                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                        user.role === UserRole.ADMIN ? 'bg-red-900/30 text-red-400' :
-                                            user.role === UserRole.MODERATOR ? 'bg-blue-900/30 text-blue-400' :
-                                                'bg-gray-800 text-gray-300'
-                                    }`}>
-                                        {user.role}
+                                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${roleClass}`}>
+                                        {roles.join(', ') || 'Нет ролей'}
                                     </span>
                                 </td>
                                 <td className="px-6 py-4 font-mono">{user.balance} ₽</td>
@@ -122,7 +125,8 @@ export default function UsersPage() {
                                     </Link>
                                 </td>
                             </tr>
-                        ))
+                            );
+                        })
                     )}
                     </tbody>
                 </table>

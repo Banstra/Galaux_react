@@ -24,11 +24,10 @@ import { UserBadgesEntity } from './UserBadges.entity';
 import { UserBannersEntity } from './UserBanners.entity';
 import { UserCustomsEntity } from './UserCustoms.entity';
 import { UserLogsEntity } from './UserLogs.entity';
-import { UserRole } from '@galaux/core-types';
+import { UserRolesEntity } from './UserRoles.entity';
 
 @Index('users_created_at_idx', ['createdAt'], {})
 @Index('users_last_seen_idx', ['lastSeen'], {})
-@Index('users_role_idx', ['role'], {})
 @Index('users_updated_at_idx', ['updatedAt'], {})
 @Index('users_discord_link_key', ['discordLink'], { unique: true })
 @Index('users_email_key', ['email'], { unique: true })
@@ -69,9 +68,6 @@ export class UsersEntity {
     scale: 2,
   })
   balance!: string | null;
-
-  @Column('enum', { name: 'role', nullable: true, enum: UserRole })
-  role!: UserRole | null;
 
   @Column('character varying', {
     name: 'telegram_link',
@@ -167,4 +163,9 @@ export class UsersEntity {
 
   @OneToMany(() => UserLogsEntity, (log) => log.user)
   userLogs!: UserLogsEntity[];
+
+  @OneToMany(() => UserRolesEntity, (userRole) => userRole.user, {
+    cascade: ['insert'],
+  })
+  userRoles!: UserRolesEntity[];
 }

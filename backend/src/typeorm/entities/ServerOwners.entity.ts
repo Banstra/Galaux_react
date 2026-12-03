@@ -1,4 +1,5 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import { ServerOwnerRole } from '@galaux/core-types';
 import { ServersEntity } from './Servers.entity';
 import { UsersEntity } from './Users.entity';
 
@@ -15,9 +16,9 @@ export class ServerOwnersEntity {
   @Column('character varying', {
     name: 'role',
     length: 20,
-    default: () => "'MODERATOR'",
+    default: () => `'${ServerOwnerRole.MODERATOR}'`,
   })
-  role!: string;
+  role!: ServerOwnerRole;
 
   @Column('timestamp with time zone', {
     name: 'added_at',

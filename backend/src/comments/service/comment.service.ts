@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { plainToInstance } from 'class-transformer';
-import { CommentStatus } from '@galaux/core-types';
+import { CommentStatus, UserRole } from '@galaux/core-types';
 import { CommentsEntity } from '../../typeorm/entities/Comments.entity';
 import { PostsEntity } from '../../typeorm/entities/Posts.entity';
 import { UsersEntity } from '../../typeorm/entities/Users.entity';
@@ -79,14 +79,21 @@ export class CommentService {
     );
   }
 
-  async deleteComment(userId: number, commentId: number) {
+  async deleteComment(
+    userId: number,
+    commentId: number,
+    userRoles: UserRole[],
+  ) {
     const comment = await this.commentRepo.findOne({
       where: { id: commentId },
       relations: { author: true },
     });
 
     if (!comment) throw new NotFoundException('Comment not found');
-    if (comment.author.id !== userId) {
+    if (
+      comment.author.id !== userId &&
+      !userRoles.includes(UserRole.ADMIN)
+    ) {
       throw new ForbiddenException('You can only delete your own comments');
     }
 

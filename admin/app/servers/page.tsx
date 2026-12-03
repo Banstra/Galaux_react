@@ -67,53 +67,52 @@ function ServersList() {
         <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
             <table className="w-full text-left text-sm text-gray-300">
                 <thead className="bg-gray-800 text-xs uppercase text-gray-400">
-                <tr>
-                    <th className="px-6 py-3">ID</th>
-                    <th className="px-6 py-3">Название</th>
-                    <th className="px-6 py-3">IP-адрес</th>
-                    <th className="px-6 py-3">Статус</th>
-                    <th className="px-6 py-3">Онлайн</th>
-                    <th className="px-6 py-3">Модпак</th>
-                </tr>
+                    <tr>
+                        <th className="px-6 py-3">ID</th>
+                        <th className="px-6 py-3">Название</th>
+                        <th className="px-6 py-3">IP-адрес</th>
+                        <th className="px-6 py-3">Статус</th>
+                        <th className="px-6 py-3">Онлайн</th>
+                        <th className="px-6 py-3">Модпак</th>
+                    </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-800">
-                {servers.length === 0 ? (
-                    <tr>
-                        <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                            Серверы не найдены
-                        </td>
-                    </tr>
-                ) : (
-                    servers.map((server) => (
-                        <tr key={server.id} className="hover:bg-gray-800/50 transition-colors">
-                            <td className="px-6 py-4 font-mono text-gray-500">{server.id}</td>
-                            <td className="px-6 py-4 font-medium text-white">{server.name}</td>
-                            <td className="px-6 py-4 font-mono text-gray-400">{server.ip}</td>
-                            <td className="px-6 py-4">
-                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                    server.status === 'online'
-                                        ? 'bg-green-900/30 text-green-400'
-                                        : 'bg-red-900/30 text-red-400'
-                                }`}>
-                                    {server.status === 'online' ? 'В сети' : 'Оффлайн'}
-                                </span>
-                            </td>
-                            <td className="px-6 py-4">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-white font-medium">{server.onlinePlayers}</span>
-                                    <span className="text-gray-500">/ {server.maxPlayers}</span>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4">
-                                {server.modpack ? (
-                                    <span className="text-purple-400">{server.modpack.name}</span>
-                                ) : (
-                                    <span className="text-gray-500">Ванильный</span>
-                                )}
+                    {servers.length === 0 ? (
+                        <tr>
+                            <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
+                                Серверы не найдены
                             </td>
                         </tr>
-                    ))
-                )}
+                    ) : (
+                        servers.map((server) => (
+                            <tr key={server.id} className="hover:bg-gray-800/50 transition-colors">
+                                <td className="px-6 py-4 font-mono text-gray-500">{server.id}</td>
+                                <td className="px-6 py-4 font-medium text-white">{server.name}</td>
+                                <td className="px-6 py-4 font-mono text-gray-400">{server.ip}</td>
+                                <td className="px-6 py-4">
+                                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${server.status === 'online'
+                                            ? 'bg-green-900/30 text-green-400'
+                                            : 'bg-red-900/30 text-red-400'
+                                        }`}>
+                                        {server.status === 'online' ? 'В сети' : 'Оффлайн'}
+                                    </span>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-white font-medium">{server.onlinePlayers}</span>
+                                        <span className="text-gray-500">/ {server.maxPlayers ?? '—'}</span>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    {server.modpack ? (
+                                        <span className="text-purple-400">{server.modpack.name}</span>
+                                    ) : (
+                                        <span className="text-gray-500">Ванильный</span>
+                                    )}
+                                </td>
+                            </tr>
+                        ))
+                    )}
                 </tbody>
             </table>
         </div>

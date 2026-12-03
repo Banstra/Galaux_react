@@ -31,7 +31,7 @@ export class PostService {
 
   async createPost(
     userId: number,
-    userRole: UserRole,
+    userRoles: UserRole[],
     createPostDto: CreatePostDto,
   ): Promise<PostsEntity> {
     const author = await this.userRepo.findOne({ where: { id: userId } });
@@ -42,7 +42,7 @@ export class PostService {
     let serverId: number | null = null;
 
     if (createPostDto.serverId) {
-      if (userRole !== UserRole.ADMIN) {
+      if (!userRoles.includes(UserRole.ADMIN)) {
         const ownership = await this.serverOwnersRepo.findOne({
           where: {
             serverId: createPostDto.serverId,
@@ -206,6 +206,7 @@ export class PostService {
   async deletePost(
     userId: number,
     postId: number,
+    userRoles: UserRole[],
   ): Promise<{ message: string }> {
     const post = await this.postRepo.findOne({
       where: { id: postId },
@@ -216,7 +217,7 @@ export class PostService {
       throw new NotFoundException('Post not found');
     }
 
-    if (post.author.id !== userId) {
+    if (post.author.id !== userId && !userRoles.includes(UserRole.ADMIN)) {
       throw new ForbiddenException('You can only delete your own posts');
     }
 

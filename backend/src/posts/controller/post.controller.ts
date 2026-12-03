@@ -43,7 +43,7 @@ export class PostController {
   ): Promise<PostResponseDto> {
     const post = await this.postsService.createPost(
       req.user.id,
-      req.user.role,
+      req.user.roles,
       createPostDto,
     );
 
@@ -138,6 +138,6 @@ export class PostController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
   async deletePost(@Request() req: any, @Param('id') postId: number) {
-    return this.postsService.deletePost(req.user.id, postId);
+    return this.postsService.deletePost(req.user.id, postId, req.user.roles);
   }
 }
