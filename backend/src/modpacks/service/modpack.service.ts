@@ -78,7 +78,7 @@ export class ModpackService {
 
   async findAll(page = 1, limit = 20) {
     const [modpacks, total] = await this.modpackRepository.findAndCount({
-      relations: { modpackMods: { mod: true } },
+      relations: { modpackMods: true },
       skip: (page - 1) * limit,
       take: limit,
       order: { createdAt: 'DESC' },

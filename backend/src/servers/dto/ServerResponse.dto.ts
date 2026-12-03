@@ -1,8 +1,49 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude, Expose, Type } from 'class-transformer';
-import { ServerDto } from '@galaux/core-types';
-import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
-import { ModpackResponseDto } from '../../modpacks/dto/ModpackResponse.dto';
+import {
+  ServerDto,
+  ServerMinecraftVersionDto,
+  ServerMemberDto,
+  ServerShopDto,
+} from '@galaux/core-types';
+import { ModpackSummaryResponseDto } from '../../modpacks/dto/ModpackSummaryResponse.dto';
+import { ServerMemberResponseDto } from './ServerMemberResponse.dto';
+
+@Exclude()
+export class ServerMinecraftVersionResponseDto
+  implements ServerMinecraftVersionDto
+{
+  @Expose()
+  @ApiProperty({ example: 1 })
+  id: number;
+
+  @Expose()
+  @ApiProperty({ example: 'Minecraft 1.20.4' })
+  name: string;
+
+  @Expose()
+  @ApiProperty({ example: '1.20.4', nullable: true })
+  releaseVersion: string | null;
+
+  @Expose()
+  @ApiProperty({ example: 'https://example.com/version', nullable: true })
+  downloadLink: string | null;
+}
+
+@Exclude()
+export class ServerShopResponseDto implements ServerShopDto {
+  @Expose()
+  @ApiProperty({ example: 1 })
+  id: number;
+
+  @Expose()
+  @ApiProperty({ example: true })
+  isActive: boolean;
+
+  @Expose()
+  @ApiProperty({ example: '2026-01-01T12:00:00.000Z' })
+  createdAt: string;
+}
 
 @Exclude()
 export class ServerResponseDto implements ServerDto {
@@ -39,12 +80,22 @@ export class ServerResponseDto implements ServerDto {
   maxPlayers: number | null;
 
   @Expose()
-  @Type(() => ModpackResponseDto)
-  @ApiProperty({ type: ModpackResponseDto, nullable: true })
-  modpack: ModpackResponseDto | null;
+  @Type(() => ServerMinecraftVersionResponseDto)
+  @ApiProperty({ type: ServerMinecraftVersionResponseDto, nullable: true })
+  mcVersion: ServerMinecraftVersionResponseDto | null;
 
   @Expose()
-  @Type(() => UserShortResponseDto)
-  @ApiProperty({ type: [UserShortResponseDto] })
-  owners: UserShortResponseDto[];
+  @Type(() => ModpackSummaryResponseDto)
+  @ApiProperty({ type: ModpackSummaryResponseDto, nullable: true })
+  modpack: ServerDto['modpack'];
+
+  @Expose()
+  @Type(() => ServerMemberResponseDto)
+  @ApiProperty({ type: [ServerMemberResponseDto] })
+  members: ServerMemberDto[];
+
+  @Expose()
+  @Type(() => ServerShopResponseDto)
+  @ApiProperty({ type: ServerShopResponseDto, nullable: true })
+  shop: ServerShopDto | null;
 }

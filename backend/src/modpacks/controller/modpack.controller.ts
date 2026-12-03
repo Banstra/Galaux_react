@@ -27,6 +27,7 @@ import { AdminGuard } from '../../auth/guards/admin.guard';
 import { ModpacksEntity } from '../../typeorm/entities/Modpacks.entity';
 import { CreateModpackDto } from '../dto/CreateModpack.dto';
 import { ModpackResponseDto } from '../dto/ModpackResponse.dto';
+import { ModpackSummaryResponseDto } from '../dto/ModpackSummaryResponse.dto';
 import { UpdateModpackDto } from '../dto/UpdateModpack.dto';
 import { ModpackService } from '../service/modpack.service';
 
@@ -58,6 +59,24 @@ export class ModpackController {
     );
   }
 
+  private toSummaryResponseDto(
+    modpack: ModpacksEntity,
+  ): ModpackSummaryResponseDto {
+    return plainToInstance(
+      ModpackSummaryResponseDto,
+      {
+        id: modpack.id,
+        name: modpack.name,
+        description: modpack.description,
+        iconUrl: modpack.iconUrl,
+        mcVersion: modpack.mcVersion,
+        version: modpack.version,
+        modsCount: modpack.modpackMods?.length ?? 0,
+      },
+      { excludeExtraneousValues: true },
+    );
+  }
+
   @Post()
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth('access-token')
@@ -82,7 +101,7 @@ export class ModpackController {
     const result = await this.modpackService.findAll(page, limit);
     return {
       ...result,
-      data: result.data.map((modpack) => this.toResponseDto(modpack)),
+      data: result.data.map((modpack) => this.toSummaryResponseDto(modpack)),
     };
   }
 

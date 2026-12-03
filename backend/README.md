@@ -31,22 +31,40 @@
 $ npm install
 ```
 
-## Database migrations
+## Database and migrations
 
-The backend uses TypeORM migrations; schema synchronization is disabled. The
-same database options are used by NestJS and the TypeORM CLI. Set
-`DATABASE_HOST`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and `DATABASE_NAME`
-in `backend/.env` or in the process environment. `DATABASE_PORT` is optional
-and defaults to `5432`.
+The backend uses PostgreSQL and TypeORM migrations; schema synchronization is
+disabled. For local development, create `backend/.env` from
+`backend/.env.example`. The root `docker-compose.yml` uses the database values
+from that file to start PostgreSQL with a persistent Docker volume. Keep
+`DATABASE_HOST=localhost` when the backend runs on the host. The example uses
+port `5433` to avoid conflicts with a local PostgreSQL on the default port;
+`DATABASE_PORT` is both the published Docker port and the backend connection
+port.
+
+`npm run dev:backend` starts the database and waits for its health check. The
+backend's `prestart:dev` lifecycle then applies pending migrations before
+starting NestJS. The initial migration creates the schema on an empty database.
+It adopts an already-complete schema without recreating tables and refuses to
+run against a partially populated schema. Remaining pending migrations still
+run against an adopted database as usual.
+The backend CI job applies all migrations against a fresh, ephemeral PostgreSQL
+service before building.
 
 Run these commands from the repository root:
 
 ```bash
 # See which migrations have and have not been applied
+npm run build:types
 npm run migration:show --workspace=backend
 
-# Apply pending migrations
+# Apply pending migrations manually (also runs automatically with dev:backend)
+npm run build:types
 npm run migration:run --workspace=backend
+
+# Populate the local database with demo data for the admin panel
+# Set SEED_ADMIN_PASSWORD in backend/.env first
+npm run seed:dev
 
 # Generate a migration after changing entities
 npm run migration:generate --workspace=backend -- src/database/migrations/DescribeChange
@@ -58,20 +76,17 @@ npm run migration:create --workspace=backend -- src/database/migrations/Describe
 npm run migration:revert --workspace=backend
 ```
 
-Review generated migrations before applying them. Apply migrations explicitly
-before deploying the application; they are not run automatically at startup.
-For production, build the backend first, then use the `migration:show:prod`,
-`migration:run:prod`, or `migration:revert:prod` scripts. These load the
+Review generated migrations before applying them. For production, build the
+backend and run `npm run migration:run:prod --workspace=backend` once as a
+deployment/release step before starting API instances. Production migrations
+are not run automatically by `start:prod`. The `:prod` scripts load the
 compiled `dist/database/data-source.js` and do not require `ts-node`.
 
 ## Compile and run the project
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
+# local development (starts PostgreSQL and applies migrations)
+$ npm run dev:backend
 
 # production mode
 $ npm run start:prod

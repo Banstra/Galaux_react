@@ -1,16 +1,27 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
+import {
+  ServerOwnerRole,
+  ServerShopDetailsDto,
+} from '@galaux/core-types';
 import { ServersEntity } from '../../typeorm/entities/Servers.entity';
 import { McVersionsEntity } from '../../typeorm/entities/McVersions.entity';
 import { ModpacksEntity } from '../../typeorm/entities/Modpacks.entity';
+import { ServerOwnersEntity } from '../../typeorm/entities/ServerOwners.entity';
+import { ShopsEntity } from '../../typeorm/entities/Shops.entity';
+import { UsersEntity } from '../../typeorm/entities/Users.entity';
+import { CreateServerMemberDto } from '../dto/CreateServerMember.dto';
 import { AssignServerModpackDto } from '../dto/AssignServerModpack.dto';
+import { CreateServerShopDto } from '../dto/CreateServerShop.dto';
 import { CreateServerDto } from '../dto/CreateServer.dto';
 import { UpdateServerDto } from '../dto/UpdateServer.dto';
+import { UpdateServerShopDto } from '../dto/UpdateServerShop.dto';
 
 @Injectable()
 export class ServerService {
@@ -21,6 +32,12 @@ export class ServerService {
     private mcVersionRepository: Repository<McVersionsEntity>,
     @InjectRepository(ModpacksEntity)
     private modpackRepository: Repository<ModpacksEntity>,
+    @InjectRepository(ServerOwnersEntity)
+    private serverOwnersRepository: Repository<ServerOwnersEntity>,
+    @InjectRepository(UsersEntity)
+    private usersRepository: Repository<UsersEntity>,
+    @InjectRepository(ShopsEntity)
+    private shopsRepository: Repository<ShopsEntity>,
   ) {}
 
   async createServer(createServerDto: CreateServerDto): Promise<ServersEntity> {
@@ -52,7 +69,8 @@ export class ServerService {
         mcVersion: true,
         serverOwners: { user: { userCustoms: true } },
         serverStats: true,
-        modpack: { modpackMods: { mod: true } },
+        modpack: { modpackMods: true },
+        shop: true,
       },
       skip: (page - 1) * limit,
       take: limit,
@@ -69,7 +87,8 @@ export class ServerService {
         mcVersion: true,
         serverOwners: { user: { userCustoms: true } },
         serverStats: true,
-        modpack: { modpackMods: { mod: true } },
+        modpack: { modpackMods: true },
+        shop: true,
       },
     });
 
@@ -129,6 +148,137 @@ export class ServerService {
     server.modpack = modpack;
     await this.serverRepository.save(server);
     return this.findById(id);
+  }
+
+  async addMember(
+    serverId: number,
+    dto: CreateServerMemberDto,
+  ): Promise<ServersEntity> {
+    await this.findById(serverId);
+    const user = await this.usersRepository.findOne({
+      where: { id: dto.userId },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const role = dto.role ?? ServerOwnerRole.MODERATOR;
+    if (role === ServerOwnerRole.OWNER) {
+      const currentOwner = await this.serverOwnersRepository.findOne({
+        where: { serverId, role: ServerOwnerRole.OWNER },
+      });
+      if (currentOwner && currentOwner.userId !== dto.userId) {
+        throw new ConflictException('This server already has an owner');
+      }
+    }
+
+    const member = this.serverOwnersRepository.create({
+      serverId,
+      userId: dto.userId,
+      role,
+    });
+    try {
+      await this.serverOwnersRepository.save(member);
+    } catch (error) {
+      if (
+        role === ServerOwnerRole.OWNER &&
+        error instanceof QueryFailedError &&
+        error.driverError.code === '23505'
+      ) {
+        throw new ConflictException('This server already has an owner');
+      }
+      throw error;
+    }
+    return this.findById(serverId);
+  }
+
+  async removeMember(serverId: number, userId: number): Promise<ServersEntity> {
+    await this.findById(serverId);
+    const member = await this.serverOwnersRepository.findOne({
+      where: { serverId, userId },
+    });
+    if (!member) {
+      throw new NotFoundException('Server team member not found');
+    }
+
+    await this.serverOwnersRepository.remove(member);
+    return this.findById(serverId);
+  }
+
+  async addShop(
+    serverId: number,
+    dto: CreateServerShopDto,
+  ): Promise<ServersEntity> {
+    const server = await this.findById(serverId);
+    if (server.shop) {
+      throw new ConflictException('This server already has a shop');
+    }
+
+    const shop = this.shopsRepository.create({
+      serverId,
+      server,
+      isActive: dto.isActive ?? true,
+    });
+    try {
+      await this.shopsRepository.save(shop);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        error.driverError.code === '23505'
+      ) {
+        throw new ConflictException('This server already has a shop');
+      }
+      throw error;
+    }
+    return this.findById(serverId);
+  }
+
+  async updateShop(
+    serverId: number,
+    dto: UpdateServerShopDto,
+  ): Promise<ServersEntity> {
+    const shop = await this.shopsRepository.findOne({
+      where: { serverId },
+    });
+    if (!shop) {
+      throw new NotFoundException('Shop not found for this server');
+    }
+
+    shop.isActive = dto.isActive;
+    await this.shopsRepository.save(shop);
+    return this.findById(serverId);
+  }
+
+  async getShopDetails(serverId: number): Promise<ServerShopDetailsDto> {
+    const server = await this.findById(serverId);
+    if (!server.shop) {
+      throw new NotFoundException('Shop not found for this server');
+    }
+
+    const shop = await this.shopsRepository.findOne({
+      where: { id: server.shop.id },
+      relations: { products: true },
+    });
+    if (!shop) {
+      throw new NotFoundException('Shop not found for this server');
+    }
+
+    return {
+      id: shop.id,
+      isActive: shop.isActive,
+      createdAt: shop.createdAt.toISOString(),
+      serverId,
+      serverName: server.name,
+      products: (shop.products ?? []).map((product) => ({
+        id: product.id,
+        shopId: product.shopId,
+        name: product.name,
+        price: Number(product.price),
+        status: product.status,
+        description: product.description,
+        iconUrl: product.iconUrl,
+      })),
+    };
   }
 
   async deleteServer(id: number): Promise<{ message: string }> {

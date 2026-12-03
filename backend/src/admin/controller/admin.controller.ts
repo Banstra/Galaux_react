@@ -22,12 +22,23 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { CommentStatus } from '@galaux/core-types';
+import {
+  AdminBanDto,
+  AdminCommentDto,
+  AdminDashboardDto,
+  AdminTransactionDto,
+  AdminUserDetailsDto,
+  CommentStatus,
+  PaginatedResponseDto,
+  ServerAssignableUserDto,
+  TransactionStatus,
+} from '@galaux/core-types';
 import { plainToInstance } from 'class-transformer';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../../auth/guards/admin.guard';
 import { UpdateUserDto } from '../../users/dto/UpdateUser.dto';
 import { UserResponseDto } from '../../users/dto/UserResponse.dto';
+import { PostResponseDto } from '../../posts/dto/PostResponse.dto';
 import { UserService } from '../../users/service/user.service';
 import { AdminCommentResponseDto } from '../dto/AdminCommentResponse.dto';
 import { CreateAdminBanDto } from '../dto/CreateAdminBan.dto';
@@ -47,8 +58,160 @@ export class AdminController {
   ) {}
 
   @Get('dashboard')
-  getDashboard() {
+  getDashboard(): Promise<AdminDashboardDto> {
     return this.adminService.getDashboard();
+  }
+
+  @Get('server-users/search')
+  @ApiQuery({ name: 'q', required: true, minLength: 2 })
+  async searchServerUsers(
+    @Query('q') query?: string,
+  ): Promise<ServerAssignableUserDto[]> {
+    const normalizedQuery = query?.trim();
+    if (!normalizedQuery || normalizedQuery.length < 2) {
+      throw new BadRequestException(
+        'Search query must contain at least 2 characters',
+      );
+    }
+
+    return this.adminService.findAssignableServerUsers(normalizedQuery);
+  }
+
+  @Get('transactions')
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 20 })
+  @ApiQuery({ name: 'status', required: false, enum: TransactionStatus })
+  findTransactions(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('status') status?: TransactionStatus,
+  ): Promise<PaginatedResponseDto<AdminTransactionDto>> {
+    if (status && !Object.values(TransactionStatus).includes(status)) {
+      throw new BadRequestException('Invalid transaction status');
+    }
+    return this.adminService.findTransactions(page, limit, status);
+  }
+
+  @Get('users/:id')
+  async findUserDetails(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('postsPage', new DefaultValuePipe(1), ParseIntPipe) postsPage: number,
+    @Query('commentsPage', new DefaultValuePipe(1), ParseIntPipe) commentsPage: number,
+    @Query('transactionsPage', new DefaultValuePipe(1), ParseIntPipe)
+    transactionsPage: number,
+    @Query('bansPage', new DefaultValuePipe(1), ParseIntPipe) bansPage: number,
+    @Query('logsPage', new DefaultValuePipe(1), ParseIntPipe) logsPage: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<AdminUserDetailsDto> {
+    const details = await this.adminService.findUserDetails(
+      id,
+      {
+        posts: postsPage,
+        comments: commentsPage,
+        transactions: transactionsPage,
+        bans: bansPage,
+        logs: logsPage,
+      },
+      limit,
+    );
+
+    return {
+      user: this.toUserResponse(details.user),
+      account: {
+        minecraftUuid: details.user.minecraftUuid,
+        lastSeen: details.user.lastSeen?.toISOString() ?? null,
+        isBanned: details.user.isBanned,
+        updatedAt: details.user.updatedAt.toISOString(),
+      },
+      posts: {
+        ...details.posts,
+        data: details.posts.data.map((post) =>
+          plainToInstance(
+            PostResponseDto,
+            {
+              ...post,
+              images: (post.postImages ?? []).map((image) => ({
+                id: image.id,
+                imageUrl: image.imageUrl,
+                orderIndex: image.orderIndex ?? 0,
+              })),
+              likesCount: post.postLikes?.length ?? 0,
+              isLikedByMe: false,
+              createdAt: post.createdAt.toISOString(),
+            },
+            { excludeExtraneousValues: true },
+          ),
+        ),
+      },
+      comments: {
+        ...details.comments,
+        data: details.comments.data.map((comment) =>
+          plainToInstance(
+            AdminCommentResponseDto,
+            {
+              id: comment.id,
+              postId: comment.post.id,
+              content: comment.content,
+              status: comment.status,
+              author: comment.author,
+              createdAt: comment.createdAt.toISOString(),
+            },
+            { excludeExtraneousValues: true },
+          ),
+        ),
+      },
+      transactions: {
+        ...details.transactions,
+        data: details.transactions.data.map((transaction) => ({
+          id: transaction.id,
+          user: {
+            id: transaction.user.id,
+            username: transaction.user.username,
+            displayName: transaction.user.displayName,
+            isOnline: transaction.user.isOnline ?? false,
+          },
+          productId: transaction.productId,
+          productName: transaction.product.name,
+          amount: Number(transaction.amount),
+          status: transaction.status,
+          createdAt: transaction.createdAt.toISOString(),
+          externalPaymentId: transaction.externalPaymentId,
+        })),
+      },
+      bans: {
+        ...details.bans,
+        data: details.bans.data.map((ban) => ({
+          id: ban.id,
+          user: {
+            id: ban.user.id,
+            username: ban.user.username,
+            displayName: ban.user.displayName,
+            isOnline: ban.user.isOnline ?? false,
+          },
+          server: { id: ban.server.id, name: ban.server.name },
+          serverId: ban.serverId,
+          bannedBy: {
+            id: ban.bannedByAdmin.id,
+            username: ban.bannedByAdmin.username,
+            displayName: ban.bannedByAdmin.displayName,
+            isOnline: ban.bannedByAdmin.isOnline ?? false,
+          },
+          cause: ban.cause,
+          banTimeStart: ban.banTimeStart.toISOString(),
+          banTimeEnd: ban.banTimeEnd?.toISOString() ?? null,
+        })),
+      },
+      logs: {
+        ...details.logs,
+        data: details.logs.data.map((log) => ({
+          id: log.id,
+          action: log.action,
+          details: log.details,
+          ipAddress: log.ipAddress,
+          createdAt: log.createdAt.toISOString(),
+        })),
+      },
+    };
   }
 
   @Patch('users/:id')
@@ -88,7 +251,7 @@ export class AdminController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('status') status?: CommentStatus,
-  ) {
+  ): Promise<PaginatedResponseDto<AdminCommentDto>> {
     if (status && !Object.values(CommentStatus).includes(status)) {
       throw new BadRequestException('Invalid comment status');
     }
@@ -104,7 +267,7 @@ export class AdminController {
             content: comment.content,
             status: comment.status,
             author: comment.author,
-            createdAt: comment.createdAt,
+            createdAt: comment.createdAt.toISOString(),
             postId: comment.post.id,
           },
           { excludeExtraneousValues: true },
@@ -130,7 +293,7 @@ export class AdminController {
         content: comment.content,
         status: comment.status,
         author: comment.author,
-        createdAt: comment.createdAt,
+        createdAt: comment.createdAt.toISOString(),
       },
       { excludeExtraneousValues: true },
     );
@@ -142,7 +305,7 @@ export class AdminController {
   findBans(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
-  ) {
+  ): Promise<PaginatedResponseDto<AdminBanDto>> {
     return this.adminService.findBans(page, limit);
   }
 

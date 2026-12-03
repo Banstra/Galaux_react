@@ -9,6 +9,7 @@ import { ServersEntity } from '../typeorm/entities/Servers.entity';
 import { TransactionsEntity } from '../typeorm/entities/Transactions.entity';
 import { UsersEntity } from '../typeorm/entities/Users.entity';
 import { UserRolesEntity } from '../typeorm/entities/UserRoles.entity';
+import { UserLogsEntity } from '../typeorm/entities/UserLogs.entity';
 import { UsersModule } from '../users/users.module';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { AdminController } from './controller/admin.controller';
@@ -26,6 +27,7 @@ import { AdminService } from './service/admin.service';
       TransactionsEntity,
       UsersEntity,
       UserRolesEntity,
+      UserLogsEntity,
     ]),
     UsersModule,
   ],
