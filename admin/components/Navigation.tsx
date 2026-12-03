@@ -10,6 +10,12 @@ export function Navigation() {
         { name: 'Дашборд', href: '/' },
         { name: 'Пользователи', href: '/users' },
         { name: 'Серверы', href: '/servers' },
+        { name: 'Версии Minecraft', href: '/minecraft-versions' },
+        { name: 'Моды', href: '/mods' },
+        { name: 'Модпаки', href: '/modpacks' },
+        { name: 'Посты', href: '/posts' },
+        { name: 'Комментарии', href: '/comments' },
+        { name: 'Баны', href: '/bans' },
         { name: 'Транзакции', href: '/transactions' },
     ];
 

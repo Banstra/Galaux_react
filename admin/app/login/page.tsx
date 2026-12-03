@@ -20,8 +20,8 @@ export default function LoginPage() {
             await login(username, password);
             router.push('/');
             router.refresh();
-        } catch (err: any) {
-            setError(err.message || 'Неверный логин или пароль');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Неверный логин или пароль');
             setIsLoading(false);
         }
     };
