@@ -15,14 +15,14 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
-    "electron": "^45.5.0",
+    "electron": "^45.6.0",
     "electron-vite": "^6.0.0",
     "typescript": "^6",
     "vite": "^8.4.0"
   },
   "dependencies": {
-    "@galaux/shared-ui": "*",
     "@galaux/core-types": "*",
+    "@galaux/shared-ui": "*",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-router-dom": "^7.18.7"
