@@ -3,6 +3,21 @@ import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { UserCustomsResponseDto } from './UserCustomsResponse.dto';
 import { UserBadgeDto, UserProfileDto, UserRole } from '@galaux/core-types';
 
+type UserRoleSource = {
+  userRoles?: { role: UserRole }[];
+  roles?: UserRole[];
+};
+
+function extractUserRoles(source: unknown): UserRole[] {
+  if (typeof source !== 'object' || source === null) return [];
+
+  const userRoleSource = source as UserRoleSource;
+  if (Array.isArray(userRoleSource.userRoles)) {
+    return userRoleSource.userRoles.map(({ role }) => role);
+  }
+  return Array.isArray(userRoleSource.roles) ? userRoleSource.roles : [];
+}
+
 @Exclude()
 export class UserResponseDto implements UserProfileDto {
   @Expose()
@@ -31,8 +46,9 @@ export class UserResponseDto implements UserProfileDto {
   email: string;
 
   @Expose()
-  @ApiProperty({ enum: UserRole, example: UserRole.PLAYER })
-  role: UserRole;
+  @Transform(({ obj }) => extractUserRoles(obj))
+  @ApiProperty({ enum: UserRole, isArray: true, example: [UserRole.PLAYER] })
+  roles: UserRole[];
 
   @Expose()
   @ApiProperty({ description: 'Баланс', example: 0.0 })

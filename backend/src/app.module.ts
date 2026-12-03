@@ -10,6 +10,10 @@ import { FriendshipModule } from './friendships/friendship.module';
 import { PostModule } from './posts/post.module';
 import { CommentModule } from './comments/comment.module';
 import { DatabaseModule } from './database/database.module';
+import { ServerModule } from './servers/server.module';
+import { ModsModule } from './mods/mods.module';
+import { ModpacksModule } from './modpacks/modpacks.module';
+import { AdminModule } from './admin/admin.module';
 
 export const { ObserveInstrument } = createObserveModule();
 
@@ -22,9 +26,13 @@ export const { ObserveInstrument } = createObserveModule();
     MessageModule,
     FriendshipModule,
     PostModule,
-    CommentModule
+    CommentModule,
+    ServerModule,
+    ModsModule,
+    ModpacksModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

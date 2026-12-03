@@ -73,6 +73,10 @@ export class CommentController {
     @Request() req: any,
     @Param('id', ParseIntPipe) commentId: number,
   ) {
-    return this.commentService.deleteComment(req.user.id, commentId);
+    return this.commentService.deleteComment(
+      req.user.id,
+      commentId,
+      req.user.roles,
+    );
   }
 }

@@ -12,23 +12,21 @@
   "scripts": {
     "build:types": "npm run build --workspace=@galaux/core-types",
     "build:ui": "npm run build --workspace=@galaux/shared-ui",
-
     "prebuild:backend": "npm run build:types",
     "build:backend": "npm run build --workspace=backend",
-
     "prebuild:front": "npm run build:types && npm run build:ui",
     "build:front": "npm run build --workspace=front",
-
     "prebuild:admin": "npm run build:types && npm run build:ui",
     "build:admin": "npm run build --workspace=admin",
-
     "prebuild:launcher": "npm run build:types && npm run build:ui",
     "build:launcher": "npm run build --workspace=launcher",
-
     "dev:backend": "npm run start:dev --workspace=backend",
     "dev:front": "npm run dev --workspace=front",
     "dev:admin": "npm run dev --workspace=admin",
     "dev:launcher": "npm run dev --workspace=launcher",
     "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:front\" \"npm run dev:admin\" \"npm run dev:launcher\""
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }

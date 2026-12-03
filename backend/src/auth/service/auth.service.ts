@@ -33,15 +33,18 @@ export class AuthService {
       throw new BadRequestException('Password is incorrect');
     }
 
-    const { passwordHash, ...result } = user;
-    return result;
+    return {
+      id: user.id,
+      username: user.username,
+      roles: user.userRoles.map((userRole) => userRole.role),
+    };
   }
 
   async login(user: IUser) {
     const payload = {
       id: user.id,
       username: user.username,
-      role: user.role,
+      roles: user.roles,
     };
 
     return {
