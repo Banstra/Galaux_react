@@ -14,6 +14,7 @@ import { ServerModule } from './servers/server.module';
 import { ModsModule } from './mods/mods.module';
 import { ModpacksModule } from './modpacks/modpacks.module';
 import { AdminModule } from './admin/admin.module';
+import { MinecraftVersionsModule } from './minecraft-versions/minecraft-versions.module';
 
 export const { ObserveInstrument } = createObserveModule();
 
@@ -30,6 +31,7 @@ export const { ObserveInstrument } = createObserveModule();
     ServerModule,
     ModsModule,
     ModpacksModule,
+    MinecraftVersionsModule,
     AdminModule,
   ],
   controllers: [AppController],

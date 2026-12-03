@@ -1,10 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude, Expose, Type } from 'class-transformer';
-import { CommentStatus } from '@galaux/core-types';
+import { AdminCommentDto, CommentStatus } from '@galaux/core-types';
 import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
 
 @Exclude()
-export class AdminCommentResponseDto {
+export class AdminCommentResponseDto implements AdminCommentDto {
   @Expose()
   @ApiProperty({ example: 1 })
   id: number;
@@ -28,5 +28,5 @@ export class AdminCommentResponseDto {
 
   @Expose()
   @ApiProperty({ example: '2026-12-03T10:00:00.000Z' })
-  createdAt: Date;
+  createdAt: string;
 }

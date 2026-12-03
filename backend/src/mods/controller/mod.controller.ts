@@ -48,11 +48,13 @@ export class ModController {
   @Get()
   @ApiQuery({ name: 'page', required: false, example: 1 })
   @ApiQuery({ name: 'limit', required: false, example: 20 })
+  @ApiQuery({ name: 'search', required: false, example: 'create' })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('search') search?: string,
   ) {
-    const result = await this.modService.findAll(page, limit);
+    const result = await this.modService.findAll(page, limit, search);
     return {
       ...result,
       data: result.data.map((mod) => this.toResponseDto(mod)),

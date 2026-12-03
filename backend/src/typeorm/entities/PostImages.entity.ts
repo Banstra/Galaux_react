@@ -18,7 +18,7 @@ export class PostImagesEntity {
   @Column('integer', {
     name: 'order_index',
     nullable: true,
-    default: () => '0',
+    default: 0,
   })
   orderIndex!: number | null;
 
