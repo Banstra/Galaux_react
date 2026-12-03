@@ -18,20 +18,7 @@ export function toServerResponseDto(server: ServersEntity): ServerResponseDto {
         iconUrl: server.modpack.iconUrl,
         mcVersion: server.modpack.mcVersion,
         version: server.modpack.version,
-        mods: (server.modpack.modpackMods ?? []).flatMap((entry) =>
-          entry.mod
-            ? [
-                {
-                  id: entry.mod.id,
-                  name: entry.mod.name,
-                  slug: entry.mod.slug,
-                  description: entry.mod.description,
-                  iconUrl: entry.mod.iconUrl,
-                  version: entry.modVersion,
-                },
-              ]
-            : [],
-        ),
+        modsCount: server.modpack.modpackMods?.length ?? 0,
       }
     : null;
 
@@ -46,10 +33,27 @@ export function toServerResponseDto(server: ServersEntity): ServerResponseDto {
       isWhitelist: server.isWhitelist,
       onlinePlayers: latestStat?.playerCount ?? 0,
       maxPlayers: null,
+      mcVersion: server.mcVersion
+        ? {
+            id: server.mcVersion.id,
+            name: server.mcVersion.name,
+            releaseVersion: server.mcVersion.releaseVersion,
+            downloadLink: server.mcVersion.downloadLink,
+          }
+        : null,
       modpack,
-      owners: (server.serverOwners ?? []).flatMap((owner) =>
-        owner.user ? [owner.user] : [],
+      members: (server.serverOwners ?? []).flatMap((member) =>
+        member.user
+          ? [{ user: member.user, role: member.role }]
+          : [],
       ),
+      shop: server.shop
+        ? {
+            id: server.shop.id,
+            isActive: server.shop.isActive,
+            createdAt: server.shop.createdAt.toISOString(),
+          }
+        : null,
     },
     { excludeExtraneousValues: true },
   );

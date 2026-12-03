@@ -1,5 +1,5 @@
 export enum UserRole { ADMIN = 'ADMIN', PLAYER = 'PLAYER', MODERATOR = 'MODERATOR', OPERATOR = 'OPERATOR', SUPPORT = 'SUPPORT', OWNER = 'OWNER' }
-export enum ServerOwnerRole { OWNER = 'OWNER', ADMIN = 'ADMIN', MODERATOR = 'MODERATOR' }
+export enum ServerOwnerRole { OWNER = 'OWNER', ADMIN = 'ADMIN', MODERATOR = 'MODERATOR', OPERATOR = 'OPERATOR', SUPPORT = 'SUPPORT' }
 export enum TransactionStatus { PENDING = 'PENDING', SUCCESS = 'SUCCESS', FAILED = 'FAILED', REFUNDED = 'REFUNDED' }
 export enum ProductStatus { IN_STOCK = 'IN_STOCK', OUT_OF_STOCK = 'OUT_OF_STOCK' }
 export enum CommentStatus { PENDING = 'PENDING', APPROVED = 'APPROVED', DECLINED = 'DECLINED' }
@@ -85,7 +85,8 @@ export interface CosmeticBannerDto {
 export interface McVersionDto {
     id: number;
     name: string;
-    releaseVersion: string;
+    releaseVersion: string | null;
+    downloadLink: string | null;
 }
 
 export interface ModEngineVersionDto {
@@ -125,6 +126,45 @@ export interface ModpackDto {
     mods: ModDto[];
 }
 
+export interface ModpackSummaryDto {
+    id: number;
+    name: string;
+    description: string | null;
+    iconUrl: string | null;
+    mcVersion: string;
+    version: string;
+    modsCount: number;
+}
+
+export interface ServerMinecraftVersionDto {
+    id: number;
+    name: string;
+    releaseVersion: string | null;
+    downloadLink: string | null;
+}
+
+export interface ServerMemberDto {
+    user: UserShortDto & { avatarUrl?: string | null };
+    role: ServerOwnerRole;
+}
+
+export interface ServerAssignableUserDto extends UserShortDto {
+    avatarUrl: string | null;
+    roles: UserRole[];
+}
+
+export interface ServerShopDto {
+    id: number;
+    isActive: boolean;
+    createdAt: string;
+}
+
+export interface ServerShopDetailsDto extends ServerShopDto {
+    serverId: number;
+    serverName: string;
+    products: ProductDto[];
+}
+
 export interface ServerDto {
     id: number;
     name: string;
@@ -134,8 +174,10 @@ export interface ServerDto {
     isWhitelist: boolean;
     onlinePlayers: number;
     maxPlayers: number | null;
-    modpack: ModpackDto | null;
-    owners: UserShortDto[];
+    mcVersion: ServerMinecraftVersionDto | null;
+    modpack: ModpackSummaryDto | null;
+    members: ServerMemberDto[];
+    shop: ServerShopDto | null;
 }
 
 export interface ServerStatsDto {
@@ -240,3 +282,5 @@ export interface UserLogDto {
     ipAddress: string | null;
     createdAt: string;
 }
+
+export * from './admin';

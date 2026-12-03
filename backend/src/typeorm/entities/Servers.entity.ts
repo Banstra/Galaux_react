@@ -5,6 +5,7 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
+  OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { BansEntity } from './Bans.entity';
@@ -95,6 +96,6 @@ export class ServersEntity {
   @JoinColumn([{ name: 'modpack_id', referencedColumnName: 'id' }])
   modpack!: ModpacksEntity;
 
-  @OneToMany(() => ShopsEntity, (shopsEntity) => shopsEntity.server)
-  shops!: ShopsEntity[];
+  @OneToOne(() => ShopsEntity, (shopsEntity) => shopsEntity.server)
+  shop?: ShopsEntity | null;
 }

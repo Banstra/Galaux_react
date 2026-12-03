@@ -1,14 +1,20 @@
 import { api } from '@galaux/shared-ui';
-import { AuthResponseDto } from '@galaux/core-types';
 
-export async function login(username: string, password: string): Promise<AuthResponseDto> {
-    const response = await api.post<AuthResponseDto>('/auth/login', { username, password });
+interface LoginResponse {
+    accessToken?: string;
+    access_token?: string;
+}
 
-    document.cookie = `access_token=${response.accessToken}; path=/; max-age=86400; SameSite=Lax`;
+export async function login(username: string, password: string): Promise<void> {
+    const response = await api.post<LoginResponse>('/auth/login', { username, password });
+    const token = response.accessToken ?? response.access_token;
 
-    api.setToken(response.accessToken);
+    if (!token) {
+        throw new Error('В ответе сервера отсутствует токен доступа');
+    }
 
-    return response;
+    document.cookie = `access_token=${token}; path=/; max-age=86400; SameSite=Lax`;
+    api.setToken(token);
 }
 
 export function logout() {
