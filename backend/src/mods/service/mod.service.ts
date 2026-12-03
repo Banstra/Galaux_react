@@ -42,13 +42,22 @@ export class ModService {
     return this.findById(savedMod.id);
   }
 
-  async findAll(page = 1, limit = 20) {
-    const [mods, total] = await this.modRepository.findAndCount({
-      relations: { mcVersions: true },
-      skip: (page - 1) * limit,
-      take: limit,
-      order: { createdAt: 'DESC' },
-    });
+  async findAll(page = 1, limit = 20, search?: string) {
+    const query = this.modRepository
+      .createQueryBuilder('mod')
+      .leftJoinAndSelect('mod.mcVersions', 'mcVersion')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .orderBy('mod.createdAt', 'DESC');
+
+    const searchTerm = search?.trim();
+    if (searchTerm) {
+      query.andWhere('(mod.name ILIKE :search OR mod.slug ILIKE :search)', {
+        search: `%${searchTerm}%`,
+      });
+    }
+
+    const [mods, total] = await query.getManyAndCount();
     return { data: mods, total, page, limit };
   }
 
