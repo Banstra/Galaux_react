@@ -5,8 +5,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { CommentStatus, UserRole } from '@galaux/core-types';
-import { QueryFailedError, Repository } from 'typeorm';
+import {
+  CommentStatus,
+  AdminBanDto,
+  AdminDashboardDto,
+  AdminTransactionDto,
+  PaginatedResponseDto,
+  ServerAssignableUserDto,
+  TransactionStatus,
+  UserRole,
+} from '@galaux/core-types';
+import { ILike, QueryFailedError, Repository } from 'typeorm';
 import { BansEntity } from '../../typeorm/entities/Bans.entity';
 import { CommentsEntity } from '../../typeorm/entities/Comments.entity';
 import { ModpacksEntity } from '../../typeorm/entities/Modpacks.entity';
@@ -16,6 +25,7 @@ import { ServersEntity } from '../../typeorm/entities/Servers.entity';
 import { TransactionsEntity } from '../../typeorm/entities/Transactions.entity';
 import { UsersEntity } from '../../typeorm/entities/Users.entity';
 import { UserRolesEntity } from '../../typeorm/entities/UserRoles.entity';
+import { UserLogsEntity } from '../../typeorm/entities/UserLogs.entity';
 import { CreateAdminBanDto } from '../dto/CreateAdminBan.dto';
 import { UpdateAdminBanDto } from '../dto/UpdateAdminBan.dto';
 
@@ -40,9 +50,11 @@ export class AdminService {
     private modpackRepository: Repository<ModpacksEntity>,
     @InjectRepository(TransactionsEntity)
     private transactionRepository: Repository<TransactionsEntity>,
+    @InjectRepository(UserLogsEntity)
+    private userLogRepository: Repository<UserLogsEntity>,
   ) {}
 
-  async getDashboard() {
+  async getDashboard(): Promise<AdminDashboardDto> {
     const [
       users,
       posts,
@@ -99,6 +111,93 @@ export class AdminService {
     });
     if (!user) throw new NotFoundException('User not found');
     return user;
+  }
+
+  async findAssignableServerUsers(
+    query: string,
+  ): Promise<ServerAssignableUserDto[]> {
+    const matchingUsers = await this.userRepository.find({
+      where: [
+        { username: ILike(`%${query}%`) },
+        { displayName: ILike(`%${query}%`) },
+      ],
+      relations: { userCustoms: true, userRoles: true },
+      take: 20,
+      order: { username: 'ASC' },
+    });
+
+    return matchingUsers.map((user) => ({
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName,
+      isOnline: user.isOnline ?? false,
+      avatarUrl: user.userCustoms?.avatarUrl ?? null,
+      roles: (user.userRoles ?? []).map(({ role }) => role),
+    }));
+  }
+
+  async findUserDetails(
+    id: number,
+    pages: {
+      posts: number;
+      comments: number;
+      transactions: number;
+      bans: number;
+      logs: number;
+    },
+    limit = 10,
+  ) {
+    const user = await this.findUserById(id);
+    const [posts, comments, transactions, bans, logs] = await Promise.all([
+      this.postRepository.findAndCount({
+        where: { author: { id } },
+        relations: { author: { userCustoms: true }, postImages: true, postLikes: true },
+        skip: (pages.posts - 1) * limit,
+        take: limit,
+        order: { createdAt: 'DESC' },
+      }),
+      this.commentRepository.findAndCount({
+        where: { author: { id } },
+        relations: { author: { userCustoms: true }, post: true },
+        skip: (pages.comments - 1) * limit,
+        take: limit,
+        order: { createdAt: 'DESC' },
+      }),
+      this.transactionRepository.findAndCount({
+        where: { userId: id },
+        relations: { user: true, product: true },
+        skip: (pages.transactions - 1) * limit,
+        take: limit,
+        order: { createdAt: 'DESC' },
+      }),
+      this.banRepository.findAndCount({
+        where: { userId: id },
+        relations: { user: true, server: true, bannedByAdmin: true },
+        skip: (pages.bans - 1) * limit,
+        take: limit,
+        order: { banTimeStart: 'DESC' },
+      }),
+      this.userLogRepository.findAndCount({
+        where: { userId: id },
+        skip: (pages.logs - 1) * limit,
+        take: limit,
+        order: { createdAt: 'DESC' },
+      }),
+    ]);
+
+    return {
+      user,
+      posts: { data: posts[0], total: posts[1], page: pages.posts, limit },
+      comments: { data: comments[0], total: comments[1], page: pages.comments, limit },
+      transactions: {
+        data: transactions[0],
+        total: transactions[1],
+        page: pages.transactions,
+        limit,
+      },
+      bans: { data: bans[0], total: bans[1], page: pages.bans, limit },
+      logs: { data: logs[0], total: logs[1], page: pages.logs, limit },
+    };
   }
 
   async updateUserRoles(id: number, roles: UserRole[]): Promise<UsersEntity> {
@@ -177,6 +276,36 @@ export class AdminService {
     return { data, total, page, limit };
   }
 
+  async findTransactions(
+    page = 1,
+    limit = 20,
+    status?: TransactionStatus,
+  ): Promise<PaginatedResponseDto<AdminTransactionDto>> {
+    const [data, total] = await this.transactionRepository.findAndCount({
+      where: status ? { status } : {},
+      relations: { user: true, product: true },
+      skip: (page - 1) * limit,
+      take: limit,
+      order: { createdAt: 'DESC' },
+    });
+
+    return {
+      data: data.map((transaction) => ({
+        id: transaction.id,
+        user: this.toShortUser(transaction.user),
+        productId: transaction.productId,
+        productName: transaction.product.name,
+        amount: Number(transaction.amount),
+        status: transaction.status,
+        createdAt: transaction.createdAt.toISOString(),
+        externalPaymentId: transaction.externalPaymentId,
+      })),
+      total,
+      page,
+      limit,
+    };
+  }
+
   async updateCommentStatus(id: number, status: CommentStatus) {
     const comment = await this.commentRepository.findOne({
       where: { id },
@@ -187,7 +316,10 @@ export class AdminService {
     return this.commentRepository.save(comment);
   }
 
-  async findBans(page = 1, limit = 20) {
+  async findBans(
+    page = 1,
+    limit = 20,
+  ): Promise<PaginatedResponseDto<AdminBanDto>> {
     const [data, total] = await this.banRepository.findAndCount({
       relations: { user: true, server: true, bannedByAdmin: true },
       skip: (page - 1) * limit,
@@ -202,8 +334,8 @@ export class AdminService {
         serverId: ban.serverId,
         bannedBy: this.toShortUser(ban.bannedByAdmin),
         cause: ban.cause,
-        banTimeStart: ban.banTimeStart,
-        banTimeEnd: ban.banTimeEnd,
+        banTimeStart: ban.banTimeStart.toISOString(),
+        banTimeEnd: ban.banTimeEnd?.toISOString() ?? null,
       })),
       total,
       page,

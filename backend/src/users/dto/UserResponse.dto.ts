@@ -85,7 +85,8 @@ export class UserResponseDto implements UserProfileDto {
   })
   discordLink: string | null;
 
-  @Expose({ name: 'userCustoms' })
+  @Expose()
+  @Transform(({ obj }) => obj.userCustoms ?? obj.customs, { toClassOnly: true })
   @Type(() => UserCustomsResponseDto)
   @ApiProperty({ type: UserCustomsResponseDto, nullable: true })
   customs: UserCustomsResponseDto | null;

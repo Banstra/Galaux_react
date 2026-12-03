@@ -1,1 +1,20 @@
 @import "tailwindcss";
+
+.admin-table-scrollbar {
+    scrollbar-color: #374151 #111827;
+    scrollbar-width: thin;
+}
+
+.admin-table-scrollbar::-webkit-scrollbar {
+    height: 8px;
+}
+
+.admin-table-scrollbar::-webkit-scrollbar-track {
+    background: #111827;
+}
+
+.admin-table-scrollbar::-webkit-scrollbar-thumb {
+    background: #374151;
+    border: 2px solid #111827;
+    border-radius: 9999px;
+}

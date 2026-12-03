@@ -5,6 +5,10 @@ import { UsersEntity } from './Users.entity';
 
 @Index('server_owners_pkey', ['serverId', 'userId'], { unique: true })
 @Index('server_owners_server_id_idx', ['serverId'], {})
+@Index('server_owners_single_owner_idx', ['serverId'], {
+  unique: true,
+  where: `"role" = 'OWNER'`,
+})
 @Entity('server_owners', { schema: 'public' })
 export class ServerOwnersEntity {
   @Column('integer', { primary: true, name: 'user_id' })

@@ -22,9 +22,13 @@ import {
 } from '@nestjs/common';
 import { ServerService } from '../service/server.service';
 import { AssignServerModpackDto } from '../dto/AssignServerModpack.dto';
+import { CreateServerMemberDto } from '../dto/CreateServerMember.dto';
+import { CreateServerShopDto } from '../dto/CreateServerShop.dto';
 import { CreateServerDto } from '../dto/CreateServer.dto';
 import { UpdateServerDto } from '../dto/UpdateServer.dto';
+import { UpdateServerShopDto } from '../dto/UpdateServerShop.dto';
 import { ServerResponseDto } from '../dto/ServerResponse.dto';
+import { ServerShopDetailsResponseDto } from '../dto/ServerShopDetailsResponse.dto';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../../auth/guards/admin.guard';
 import { ServerManagementGuard } from '../guards/server-management.guard';
@@ -85,6 +89,14 @@ export class ServerController {
     return toServerResponseDto(server);
   }
 
+  @Get(':id/shop')
+  @ApiOkResponse({ type: ServerShopDetailsResponseDto })
+  async getShopDetails(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<ServerShopDetailsResponseDto> {
+    return this.serverService.getShopDetails(id);
+  }
+
   @Patch(':id')
   @UseGuards(JwtAuthGuard, ServerManagementGuard)
   @ApiBearerAuth('access-token')
@@ -110,6 +122,60 @@ export class ServerController {
     @Body() dto: AssignServerModpackDto,
   ): Promise<ServerResponseDto> {
     const server = await this.serverService.assignModpack(id, dto);
+    return toServerResponseDto(server);
+  }
+
+  @Post(':id/members')
+  @UseGuards(JwtAuthGuard, ServerManagementGuard)
+  @ApiBearerAuth('access-token')
+  @UsePipes(new ValidationPipe())
+  @ApiBody({ type: CreateServerMemberDto })
+  @ApiOkResponse({ type: ServerResponseDto })
+  async addMember(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateServerMemberDto,
+  ): Promise<ServerResponseDto> {
+    const server = await this.serverService.addMember(id, dto);
+    return toServerResponseDto(server);
+  }
+
+  @Delete(':id/members/:userId')
+  @UseGuards(JwtAuthGuard, ServerManagementGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: ServerResponseDto })
+  async removeMember(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('userId', ParseIntPipe) userId: number,
+  ): Promise<ServerResponseDto> {
+    const server = await this.serverService.removeMember(id, userId);
+    return toServerResponseDto(server);
+  }
+
+  @Post(':id/shop')
+  @UseGuards(JwtAuthGuard, ServerManagementGuard)
+  @ApiBearerAuth('access-token')
+  @UsePipes(new ValidationPipe())
+  @ApiBody({ type: CreateServerShopDto })
+  @ApiOkResponse({ type: ServerResponseDto })
+  async addShop(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateServerShopDto,
+  ): Promise<ServerResponseDto> {
+    const server = await this.serverService.addShop(id, dto);
+    return toServerResponseDto(server);
+  }
+
+  @Patch(':id/shop')
+  @UseGuards(JwtAuthGuard, ServerManagementGuard)
+  @ApiBearerAuth('access-token')
+  @UsePipes(new ValidationPipe())
+  @ApiBody({ type: UpdateServerShopDto })
+  @ApiOkResponse({ type: ServerResponseDto })
+  async updateShop(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateServerShopDto,
+  ): Promise<ServerResponseDto> {
+    const server = await this.serverService.updateShop(id, dto);
     return toServerResponseDto(server);
   }
 
