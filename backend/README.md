@@ -55,9 +55,11 @@ Run these commands from the repository root:
 
 ```bash
 # See which migrations have and have not been applied
+npm run build:types
 npm run migration:show --workspace=backend
 
 # Apply pending migrations manually (also runs automatically with dev:backend)
+npm run build:types
 npm run migration:run --workspace=backend
 
 # Populate the local database with demo data for the admin panel

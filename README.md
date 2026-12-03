@@ -33,8 +33,8 @@
 
 3. Запустите нужные проекты:
 
-   - `npm run dev:backend` — запускает PostgreSQL в Docker, дожидается готовности,
-     применяет миграции и запускает NestJS API.
+   - `npm run dev:backend` — собирает общие TypeScript-типы, запускает PostgreSQL
+     в Docker, дожидается готовности, применяет миграции и запускает NestJS API.
    - `npm run dev:front` — запускает веб-фронтенд.
    - `npm run dev:admin` — запускает админку.
    - `npm run dev:launcher` — запускает лаунчер.

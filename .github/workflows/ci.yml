@@ -47,6 +47,7 @@ jobs:
           node-version: 22
           cache: 'npm'
       - run: npm ci
+      - run: npm run build:types
       - run: npm run migration:run --workspace=backend
       - run: npm run build:backend
 
