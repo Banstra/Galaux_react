@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchAPI } from '@galaux/shared-ui';
+import { fetchAPI } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import ConfirmModal from '../_components/ConfirmModal';
 import UserProfileView from '../_components/UserProfileView';
@@ -79,10 +79,10 @@ export default function ProfilePage() {
 
         const postsRes = await fetchAPI('/post?page=1&limit=20');
         const items: Post[] = Array.isArray(postsRes)
-          ? postsRes
-          : (postsRes.items ?? []);
+            ? postsRes
+            : (postsRes.items ?? []);
         const mine = items.filter(
-          (p) => !p.author?.id || p.author.id === profileData.id,
+            (p) => !p.author?.id || p.author.id === profileData.id,
         );
         setPosts(mine.length ? mine : DEMO_POSTS);
 
@@ -104,12 +104,12 @@ export default function ProfilePage() {
       setSearchLoading(true);
       try {
         const results = await fetchAPI(
-          `/user/search?q=${encodeURIComponent(searchQuery)}`,
+            `/user/search?q=${encodeURIComponent(searchQuery)}`,
         );
         setSearchResults(
-          Array.isArray(results)
-            ? results.filter((u: any) => u.id !== profile?.id)
-            : [],
+            Array.isArray(results)
+                ? results.filter((u: any) => u.id !== profile?.id)
+                : [],
         );
       } catch {
         setSearchResults([]);
@@ -124,29 +124,29 @@ export default function ProfilePage() {
     if (likingPosts.has(postId)) return;
     setLikingPosts((p) => new Set(p).add(postId));
     setPosts((ps) =>
-      ps.map((x) =>
-        x.id === postId
-          ? {
-              ...x,
-              liked: !x.liked,
-              likes: (x.likes ?? 0) + (x.liked ? -1 : 1),
-            }
-          : x,
-      ),
+        ps.map((x) =>
+            x.id === postId
+                ? {
+                  ...x,
+                  liked: !x.liked,
+                  likes: (x.likes ?? 0) + (x.liked ? -1 : 1),
+                }
+                : x,
+        ),
     );
     try {
       await fetchAPI(`/post/${postId}/like`, { method: 'POST' });
     } catch {
       setPosts((ps) =>
-        ps.map((x) =>
-          x.id === postId
-            ? {
-                ...x,
-                liked: !x.liked,
-                likes: (x.likes ?? 0) + (x.liked ? 1 : -1),
-              }
-            : x,
-        ),
+          ps.map((x) =>
+              x.id === postId
+                  ? {
+                    ...x,
+                    liked: !x.liked,
+                    likes: (x.likes ?? 0) + (x.liked ? 1 : -1),
+                  }
+                  : x,
+          ),
       );
     } finally {
       setLikingPosts((p) => {
@@ -209,58 +209,58 @@ export default function ProfilePage() {
   }
 
   return (
-    <>
-      <UserProfileView
-        profile={profile}
-        isOwner={true}
-        friends={friends}
-        posts={posts}
-        searchResults={searchResults}
-        searchLoading={searchLoading}
-        searchQuery={searchQuery}
-        draft={draft}
-        publishing={publishing}
-        removingFriendId={removingFriendId}
-        tab={tab}
-        onEdit={() => setEditOpen(true)}
-        onPublish={publish}
-        onDraftChange={setDraft}
-        onTabChange={setTab}
-        onSearchChange={setSearchQuery}
-        onLike={toggleLike}
-        onDeletePost={(id) => setConfirmDelete({ id, type: 'post' })}
-        onRemoveFriend={(id) => {
-          setRemovingFriendId(id);
-          setConfirmDelete({ id, type: 'friend' });
-        }}
-      />
-
-      {editOpen && (
-        <EditModal
-          profile={profile}
-          onClose={() => setEditOpen(false)}
-          onSave={(patch: any) =>
-            setProfile((p: any) => (p ? { ...p, ...patch } : p))
-          }
+      <>
+        <UserProfileView
+            profile={profile}
+            isOwner={true}
+            friends={friends}
+            posts={posts}
+            searchResults={searchResults}
+            searchLoading={searchLoading}
+            searchQuery={searchQuery}
+            draft={draft}
+            publishing={publishing}
+            removingFriendId={removingFriendId}
+            tab={tab}
+            onEdit={() => setEditOpen(true)}
+            onPublish={publish}
+            onDraftChange={setDraft}
+            onTabChange={setTab}
+            onSearchChange={setSearchQuery}
+            onLike={toggleLike}
+            onDeletePost={(id) => setConfirmDelete({ id, type: 'post' })}
+            onRemoveFriend={(id) => {
+              setRemovingFriendId(id);
+              setConfirmDelete({ id, type: 'friend' });
+            }}
         />
-      )}
 
-      <ConfirmModal
-        isOpen={!!confirmDelete}
-        title={
-          confirmDelete?.type === 'friend'
-            ? 'Удалить из друзей?'
-            : 'Удалить пост?'
-        }
-        message={
-          confirmDelete?.type === 'friend'
-            ? 'Пользователь будет удалён из вашего списка друзей.'
-            : 'Пост будет безвозвратно удалён из ленты.'
-        }
-        onConfirm={executeDelete}
-        onCancel={() => setConfirmDelete(null)}
-        confirmText="Удалить"
-      />
-    </>
+        {editOpen && (
+            <EditModal
+                profile={profile}
+                onClose={() => setEditOpen(false)}
+                onSave={(patch: any) =>
+                    setProfile((p: any) => (p ? { ...p, ...patch } : p))
+                }
+            />
+        )}
+
+        <ConfirmModal
+            isOpen={!!confirmDelete}
+            title={
+              confirmDelete?.type === 'friend'
+                  ? 'Удалить из друзей?'
+                  : 'Удалить пост?'
+            }
+            message={
+              confirmDelete?.type === 'friend'
+                  ? 'Пользователь будет удалён из вашего списка друзей.'
+                  : 'Пост будет безвозвратно удалён из ленты.'
+            }
+            onConfirm={executeDelete}
+            onCancel={() => setConfirmDelete(null)}
+            confirmText="Удалить"
+        />
+      </>
   );
 }

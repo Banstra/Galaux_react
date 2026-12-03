@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2, ShieldCheck } from 'lucide-react';
-import { fetchAPI } from '@galaux/shared-ui';
+import { fetchAPI } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import UserProfileView from '@/app/_components/UserProfileView';
 import type { Profile, FriendStatus, Friend } from '@/app/_components/types';
@@ -42,8 +42,8 @@ export default function PublicProfilePage() {
           const friendsData = await fetchAPI('/friendship/my-friends');
 
           const friends = Array.isArray(friendsData)
-            ? (friendsData as Friend[])
-            : [];
+              ? (friendsData as Friend[])
+              : [];
 
           const isFriend = friends.some((f) => f.id === id);
           setFriendStatus(isFriend ? 'friends' : 'none');
@@ -73,30 +73,30 @@ export default function PublicProfilePage() {
 
   if (!isHydrated || loading) {
     return (
-      <main className="min-h-dvh flex items-center justify-center bg-void">
-        <Loader2 size={40} className="text-neon animate-spin" />
-      </main>
+        <main className="min-h-dvh flex items-center justify-center bg-void">
+          <Loader2 size={40} className="text-neon animate-spin" />
+        </main>
     );
   }
 
   if (!profile) {
     return (
-      <main className="min-h-dvh flex flex-col items-center justify-center text-slate-400 gap-4 bg-void">
-        <ShieldCheck size={48} className="text-slate-600" />
-        <p>Пользователь не найден или скрыл свой профиль.</p>
-      </main>
+        <main className="min-h-dvh flex flex-col items-center justify-center text-slate-400 gap-4 bg-void">
+          <ShieldCheck size={48} className="text-slate-600" />
+          <p>Пользователь не найден или скрыл свой профиль.</p>
+        </main>
     );
   }
 
   return (
-    <main className="relative min-h-dvh bg-void">
-      <UserProfileView
-        profile={profile}
-        isOwner={false}
-        friendStatus={friendStatus}
-        posts={[]}
-        onAddFriend={sendFriendRequest}
-      />
-    </main>
+      <main className="relative min-h-dvh bg-void">
+        <UserProfileView
+            profile={profile}
+            isOwner={false}
+            friendStatus={friendStatus}
+            posts={[]}
+            onAddFriend={sendFriendRequest}
+        />
+      </main>
   );
 }
