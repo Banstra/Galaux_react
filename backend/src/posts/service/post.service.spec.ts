@@ -1,6 +1,7 @@
 import { UserAction, UserRole } from '@galaux/core-types';
 import { AuditService } from '../../audit/audit.service';
 import { PostImagesEntity } from '../../typeorm/entities/PostImages.entity';
+import { PostLikesEntity } from '../../typeorm/entities/PostLikes.entity';
 import { PostsEntity } from '../../typeorm/entities/Posts.entity';
 import { UsersEntity } from '../../typeorm/entities/Users.entity';
 import { PostService } from './post.service';
@@ -44,7 +45,6 @@ describe('PostService audit events', () => {
     };
     const service = new PostService(
       { manager: transaction } as never,
-      {} as never,
       { findOne: jest.fn().mockResolvedValue(author) } as never,
       {} as never,
       auditService as unknown as AuditService,
@@ -109,7 +109,6 @@ describe('PostService audit events', () => {
       { manager: transaction } as never,
       {} as never,
       {} as never,
-      {} as never,
       auditService as unknown as AuditService,
     );
 
@@ -155,7 +154,6 @@ describe('PostService audit events', () => {
       { manager: transaction } as never,
       {} as never,
       {} as never,
-      {} as never,
       auditService as unknown as AuditService,
     );
 
@@ -175,5 +173,46 @@ describe('PostService audit events', () => {
       },
       actorUserId: 99,
     });
+  });
+
+  it('audits a post like with the post author as target', async () => {
+    const post = { id: 42, author: { id: 8 } } as unknown as PostsEntity;
+    const postsRepository = {
+      findOne: jest.fn().mockResolvedValue(post),
+    };
+    const likesRepository = {
+      findOne: jest.fn().mockResolvedValue(null),
+      create: jest.fn((like: Partial<PostLikesEntity>) => like),
+      save: jest.fn().mockResolvedValue(undefined),
+    };
+    const manager = {
+      getRepository: jest.fn((entity: unknown) =>
+        entity === PostsEntity ? postsRepository : likesRepository,
+      ),
+    };
+    const transaction = makeTransaction(manager);
+    const auditService = {
+      record: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new PostService(
+      { manager: transaction } as never,
+      {} as never,
+      {} as never,
+      auditService as unknown as AuditService,
+    );
+
+    await expect(
+      service.toggleLike(99, post.id, { actorUserId: 99 }),
+    ).resolves.toEqual({ liked: true, message: 'Post liked' });
+
+    expect(auditService.record).toHaveBeenCalledWith(
+      {
+        userId: 8,
+        action: UserAction.POST_LIKE,
+        details: { outcome: 'success', postId: post.id },
+        actorUserId: 99,
+      },
+      manager,
+    );
   });
 });

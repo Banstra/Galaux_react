@@ -8,6 +8,6 @@ export class LikeResponseDto {
   liked: boolean;
 
   @Expose()
-  @ApiProperty({ example: 'Post liked' })
+  @ApiProperty({ example: 'Liked' })
   message: string;
 }

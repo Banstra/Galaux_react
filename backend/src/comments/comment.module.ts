@@ -6,11 +6,17 @@ import { CommentsEntity } from '../typeorm/entities/Comments.entity';
 import { PostsEntity } from '../typeorm/entities/Posts.entity';
 import { UsersEntity } from '../typeorm/entities/Users.entity';
 import { AuditModule } from '../audit/audit.module';
+import { CommentLikesEntity } from '../typeorm/entities/CommentLikes.entity';
 
 @Module({
   imports: [
     AuditModule,
-    TypeOrmModule.forFeature([CommentsEntity, PostsEntity, UsersEntity]),
+    TypeOrmModule.forFeature([
+      CommentsEntity,
+      CommentLikesEntity,
+      PostsEntity,
+      UsersEntity,
+    ]),
   ],
   controllers: [CommentController],
   providers: [CommentService],
