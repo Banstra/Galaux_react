@@ -7,85 +7,135 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { FriendshipsEntity } from '../../typeorm/entities/Friendships.entity';
 import { UsersEntity } from '../../typeorm/entities/Users.entity';
-import { FriendshipStatus } from '@galaux/core-types';
+import { FriendshipStatus, UserAction } from '@galaux/core-types';
+import { AuditRequestContext, AuditService } from '../../audit/audit.service';
 
 @Injectable()
 export class FriendshipService {
   constructor(
     @InjectRepository(FriendshipsEntity)
     private friendshipRepo: Repository<FriendshipsEntity>,
-    @InjectRepository(UsersEntity)
-    private userRepo: Repository<UsersEntity>,
+    private auditService: AuditService,
   ) {}
 
-  async deleteFriend(userId: number, friendId: number) {
+  async deleteFriend(
+    userId: number,
+    friendId: number,
+    context: AuditRequestContext = {},
+  ) {
     if (userId === friendId) {
       throw new BadRequestException(
         'You cannot delete yourself from friends list',
       );
     }
 
-    const existing = await this.friendshipRepo.findOne({
-      where: [
-        { requesterId: userId, addresseeId: friendId },
-        { requesterId: friendId, addresseeId: userId },
-      ],
+    return this.friendshipRepo.manager.transaction(async (manager) => {
+      const friendshipsRepository = manager.getRepository(FriendshipsEntity);
+      const existing = await friendshipsRepository.findOne({
+        where: [
+          { requesterId: userId, addresseeId: friendId },
+          { requesterId: friendId, addresseeId: userId },
+        ],
+      });
+
+      if (!existing) {
+        throw new NotFoundException('Friendship not found');
+      }
+
+      if (existing.status !== FriendshipStatus.ACCEPTED) {
+        throw new BadRequestException('You are not friends yet');
+      }
+
+      await friendshipsRepository.remove(existing);
+      await this.auditService.record(
+        {
+          userId: friendId,
+          action: UserAction.FRIEND_REMOVE,
+          details: {
+            outcome: 'success',
+            friendshipId: existing.id,
+            requesterId: existing.requesterId,
+            addresseeId: existing.addresseeId,
+          },
+          ...context,
+          actorUserId: context.actorUserId ?? userId,
+        },
+        manager,
+      );
+      return { message: 'Friend deleted successfully' };
     });
-
-    if (!existing) {
-      throw new NotFoundException('Friendship not found');
-    }
-
-    if (existing.status !== FriendshipStatus.ACCEPTED) {
-      throw new BadRequestException('You are not friends yet');
-    }
-
-    await this.friendshipRepo.remove(existing);
-    return { message: 'Friend deleted successfully' };
   }
 
-  async sendRequest(requesterId: number, addresseeId: number) {
+  async sendRequest(
+    requesterId: number,
+    addresseeId: number,
+    context: AuditRequestContext = {},
+  ) {
     if (requesterId === addresseeId) {
       throw new BadRequestException('You cannot friend yourself');
     }
 
-    const existing = await this.friendshipRepo.findOne({
-      where: [
-        { requesterId: requesterId, addresseeId: addresseeId },
-        { requesterId: addresseeId, addresseeId: requesterId },
-      ],
-    });
+    return this.friendshipRepo.manager.transaction(async (manager) => {
+      const friendshipsRepository = manager.getRepository(FriendshipsEntity);
+      const usersRepository = manager.getRepository(UsersEntity);
+      const existing = await friendshipsRepository.findOne({
+        where: [
+          { requesterId, addresseeId },
+          { requesterId: addresseeId, addresseeId: requesterId },
+        ],
+      });
 
-    if (existing) {
-      throw new BadRequestException(
-        'Friendship request already exists or you are already friends',
+      if (existing) {
+        throw new BadRequestException(
+          'Friendship request already exists or you are already friends',
+        );
+      }
+
+      const requester = await usersRepository.findOne({
+        where: { id: requesterId },
+      });
+      if (!requester) throw new NotFoundException('Requester not found');
+
+      const addressee = await usersRepository.findOne({
+        where: { id: addresseeId },
+      });
+      if (!addressee) throw new NotFoundException('Addressee not found');
+
+      const friendship = friendshipsRepository.create({
+        requester,
+        addressee,
+        status: FriendshipStatus.PENDING,
+      });
+      const savedFriendship = await friendshipsRepository.save(friendship);
+
+      await this.auditService.record(
+        {
+          userId: addresseeId,
+          action: UserAction.FRIEND_REQUEST,
+          details: {
+            outcome: 'success',
+            friendshipId: savedFriendship.id,
+            requesterId,
+            addresseeId,
+            status: FriendshipStatus.PENDING,
+          },
+          ...context,
+          actorUserId: context.actorUserId ?? requesterId,
+        },
+        manager,
       );
-    }
 
-    const requester = await this.userRepo.findOne({
-      where: { id: requesterId },
-    });
-    if (!requester) throw new NotFoundException(`Requester not found`);
-
-    const addressee = await this.userRepo.findOne({
-      where: { id: addresseeId },
-    });
-    if (!addressee) throw new NotFoundException(`Addressee not found`);
-
-    const friendship = this.friendshipRepo.create({
-      requester: requester,
-      addressee: addressee,
-      status: FriendshipStatus.PENDING,
-    });
-
-    await this.friendshipRepo.save(friendship);
-
-    return this.friendshipRepo.findOne({
-      where: { id: friendship.id },
-      relations: {
-        requester: { userCustoms: true },
-        addressee: { userCustoms: true },
-      },
+      const friendshipWithUsers = await friendshipsRepository.findOne({
+        where: { id: savedFriendship.id },
+        relations: {
+          requester: { userCustoms: true },
+          addressee: { userCustoms: true },
+        },
+      });
+      if (!friendshipWithUsers) {
+        throw new NotFoundException('Friendship not found after creation');
+      }
+      return friendshipWithUsers;
     });
   }
 
@@ -93,17 +143,54 @@ export class FriendshipService {
     requesterId: number,
     addresseeId: number,
     status: FriendshipStatus,
+    context: AuditRequestContext = {},
   ) {
-    const friendship = await this.friendshipRepo.findOne({
-      where: { requesterId, addresseeId },
-    });
-
-    if (!friendship) {
-      throw new NotFoundException('Friendship request not found');
+    const actionByStatus: Partial<Record<FriendshipStatus, UserAction>> = {
+      [FriendshipStatus.ACCEPTED]: UserAction.FRIEND_ACCEPT,
+      [FriendshipStatus.DECLINED]: UserAction.FRIEND_DECLINE,
+      [FriendshipStatus.BLOCKED]: UserAction.FRIEND_BLOCK,
+    };
+    const action = actionByStatus[status];
+    if (!action) {
+      throw new BadRequestException('Invalid friendship response status');
     }
 
-    friendship.status = status;
-    return this.friendshipRepo.save(friendship);
+    return this.friendshipRepo.manager.transaction(async (manager) => {
+      const friendshipsRepository = manager.getRepository(FriendshipsEntity);
+      const friendship = await friendshipsRepository.findOne({
+        where: { requesterId, addresseeId },
+      });
+
+      if (!friendship) {
+        throw new NotFoundException('Friendship request not found');
+      }
+
+      if (friendship.status === status) return friendship;
+
+      const previousStatus = friendship.status;
+      friendship.status = status;
+      const updatedFriendship = await friendshipsRepository.save(friendship);
+
+      await this.auditService.record(
+        {
+          userId: requesterId,
+          action,
+          details: {
+            outcome: 'success',
+            friendshipId: friendship.id,
+            requesterId,
+            addresseeId,
+            previousStatus,
+            status,
+          },
+          ...context,
+          actorUserId: context.actorUserId ?? addresseeId,
+        },
+        manager,
+      );
+
+      return updatedFriendship;
+    });
   }
 
   async getFriends(userId: number, page = 1, limit = 20) {
