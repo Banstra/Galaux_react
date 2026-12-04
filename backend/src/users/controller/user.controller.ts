@@ -63,12 +63,17 @@ export class UserController {
   @ApiBody({ type: UpdateUserDto })
   @ApiOkResponse({ type: UserResponseDto })
   async updateProfile(
-    @Request() req: any,
+    @Request() req: ExpressRequest & { user: { id: number } },
     @Body() updateUserDto: UpdateUserDto,
   ): Promise<UserResponseDto> {
     const user = await this.userService.updateProfile(
       req.user.id,
       updateUserDto,
+      {
+        actorUserId: req.user.id,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get('user-agent') ?? null,
+      },
     );
     return plainToInstance(UserResponseDto, user, {
       excludeExtraneousValues: true,
