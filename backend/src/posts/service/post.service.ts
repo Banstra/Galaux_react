@@ -20,8 +20,6 @@ export class PostService {
   constructor(
     @InjectRepository(PostsEntity)
     private postRepo: Repository<PostsEntity>,
-    @InjectRepository(PostLikesEntity)
-    private likeRepo: Repository<PostLikesEntity>,
     @InjectRepository(UsersEntity)
     private userRepo: Repository<UsersEntity>,
     @InjectRepository(ServerOwnersEntity)
@@ -158,23 +156,46 @@ export class PostService {
   async toggleLike(
     userId: number,
     postId: number,
+    context: AuditRequestContext = {},
   ): Promise<{ liked: boolean; message: string }> {
-    const post = await this.postRepo.findOne({ where: { id: postId } });
-    if (!post) throw new NotFoundException('Post not found');
+    return this.postRepo.manager.transaction(async (manager) => {
+      const postsRepository = manager.getRepository(PostsEntity);
+      const likesRepository = manager.getRepository(PostLikesEntity);
+      const post = await postsRepository.findOne({
+        where: { id: postId },
+        relations: { author: true },
+      });
+      if (!post) throw new NotFoundException('Post not found');
 
-    const existingLike = await this.likeRepo.findOne({
-      where: { userId, postId },
+      const existingLike = await likesRepository.findOne({
+        where: { userId, postId },
+      });
+      const liked = !existingLike;
+
+      if (existingLike) {
+        await likesRepository.remove(existingLike);
+      } else {
+        await likesRepository.save(likesRepository.create({ userId, postId }));
+      }
+
+      await this.auditService.record(
+        {
+          userId: post.author.id,
+          action: liked ? UserAction.POST_LIKE : UserAction.POST_UNLIKE,
+          details: {
+            outcome: 'success',
+            postId,
+          },
+          ...context,
+        },
+        manager,
+      );
+
+      return {
+        liked,
+        message: liked ? 'Post liked' : 'Post unliked',
+      };
     });
-
-    if (existingLike) {
-      await this.likeRepo.remove(existingLike);
-      return { liked: false, message: 'Post unliked' };
-    }
-
-    const like = this.likeRepo.create({ userId, postId });
-    await this.likeRepo.save(like);
-
-    return { liked: true, message: 'Post liked' };
   }
 
   async updatePost(
