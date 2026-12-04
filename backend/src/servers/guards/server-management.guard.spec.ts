@@ -3,17 +3,22 @@ import {
   ExecutionContext,
   ForbiddenException,
 } from '@nestjs/common';
-import { ServerOwnerRole, UserRole } from '@galaux/core-types';
+import { ServerOwnerRole, UserAction, UserRole } from '@galaux/core-types';
 import { Repository } from 'typeorm';
 import { ServerOwnersEntity } from '../../typeorm/entities/ServerOwners.entity';
 import { ServerManagementGuard } from './server-management.guard';
 
 describe('ServerManagementGuard', () => {
   const findOne = jest.fn();
+  const record = jest.fn();
   const serverOwnersRepository = {
     findOne,
   } as unknown as Repository<ServerOwnersEntity>;
-  const guard = new ServerManagementGuard(serverOwnersRepository);
+  const auditService = { record };
+  const guard = new ServerManagementGuard(
+    serverOwnersRepository,
+    auditService as never,
+  );
 
   const contextWith = (request: object) =>
     ({
@@ -24,6 +29,7 @@ describe('ServerManagementGuard', () => {
 
   beforeEach(() => {
     findOne.mockReset();
+    record.mockReset();
   });
 
   it('allows admins without querying server ownership', async () => {
@@ -65,6 +71,17 @@ describe('ServerManagementGuard', () => {
     await expect(guard.canActivate(context)).rejects.toThrow(
       ForbiddenException,
     );
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 3,
+        action: UserAction.SERVER_ACCESS_DENIED,
+        details: expect.objectContaining({
+          outcome: 'failure',
+          reason: 'permission_denied',
+          serverId: 7,
+        }),
+      }),
+    );
   });
 
   it('rejects invalid server IDs', async () => {
@@ -77,5 +94,15 @@ describe('ServerManagementGuard', () => {
       BadRequestException,
     );
     expect(findOne).not.toHaveBeenCalled();
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: UserAction.SERVER_ACCESS_DENIED,
+        details: expect.objectContaining({
+          outcome: 'failure',
+          reason: 'invalid_server_id',
+          serverId: null,
+        }),
+      }),
+    );
   });
 });

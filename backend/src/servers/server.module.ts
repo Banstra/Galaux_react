@@ -9,11 +9,13 @@ import { ModpacksEntity } from '../typeorm/entities/Modpacks.entity';
 import { UsersEntity } from '../typeorm/entities/Users.entity';
 import { ServerController } from './controller/server.controller';
 import { ServerService } from './service/server.service';
-import { AdminGuard } from '../auth/guards/admin.guard';
+import { ServerAdminGuard } from './guards/server-admin.guard';
 import { ServerManagementGuard } from './guards/server-management.guard';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [
+    AuditModule,
     TypeOrmModule.forFeature([
       ServersEntity,
       ServerOwnersEntity,
@@ -25,7 +27,7 @@ import { ServerManagementGuard } from './guards/server-management.guard';
     ]),
   ],
   controllers: [ServerController],
-  providers: [ServerService, AdminGuard, ServerManagementGuard],
+  providers: [ServerService, ServerAdminGuard, ServerManagementGuard],
   exports: [ServerService],
 })
 export class ServerModule {}
