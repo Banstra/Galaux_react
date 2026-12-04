@@ -25,6 +25,15 @@ import { UpdateUserDto } from '../dto/UpdateUser.dto';
 import { UserResponseDto } from '../dto/UserResponse.dto';
 import { plainToInstance } from 'class-transformer';
 import { UserShortResponseDto } from '../dto/UserShortResponse.dto';
+import type { Request as ExpressRequest } from 'express';
+import { AuditRequestContext } from '../../audit/audit.service';
+
+function getAuditRequestContext(request: ExpressRequest): AuditRequestContext {
+  return {
+    ipAddress: request.ip ?? null,
+    userAgent: request.get('user-agent') ?? null,
+  };
+}
 
 @ApiTags('Пользователи')
 @Controller('user')
@@ -36,9 +45,13 @@ export class UserController {
   @ApiBody({ type: CreateUserDto })
   @ApiOkResponse({ type: UserResponseDto })
   async createUser(
+    @Request() request: ExpressRequest,
     @Body() createUserDto: CreateUserDto,
   ): Promise<UserResponseDto> {
-    const user = await this.userService.createUser(createUserDto);
+    const user = await this.userService.createUser(
+      createUserDto,
+      getAuditRequestContext(request),
+    );
     return plainToInstance(UserResponseDto, user, {
       excludeExtraneousValues: true,
     });
