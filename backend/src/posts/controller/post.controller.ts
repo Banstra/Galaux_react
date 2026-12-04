@@ -108,10 +108,14 @@ export class PostController {
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: LikeResponseDto })
   async toggleLike(
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
     @Param('id') postId: number,
   ): Promise<LikeResponseDto> {
-    const result = await this.postsService.toggleLike(req.user.id, postId);
+    const result = await this.postsService.toggleLike(req.user.id, postId, {
+      actorUserId: req.user.id,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
     return plainToInstance(LikeResponseDto, result, {
       excludeExtraneousValues: true,
     });

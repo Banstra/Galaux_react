@@ -15,9 +15,13 @@ export enum UserAction {
     REFUND = 'REFUND',
     BALANCE_TOPUP = 'BALANCE_TOPUP',
     POST_CREATE = 'POST_CREATE',
+    POST_LIKE = 'POST_LIKE',
+    POST_UNLIKE = 'POST_UNLIKE',
     POST_UPDATE = 'POST_UPDATE',
     POST_DELETE = 'POST_DELETE',
     COMMENT_CREATE = 'COMMENT_CREATE',
+    COMMENT_LIKE = 'COMMENT_LIKE',
+    COMMENT_UNLIKE = 'COMMENT_UNLIKE',
     COMMENT_DELETE = 'COMMENT_DELETE',
     BAN = 'BAN',
     UNBAN = 'UNBAN',
@@ -212,6 +216,7 @@ export interface CommentDto {
     status: CommentStatus;
     createdAt: string;
     likesCount: number;
+    isLikedByMe: boolean;
 }
 
 export interface FriendshipDto {

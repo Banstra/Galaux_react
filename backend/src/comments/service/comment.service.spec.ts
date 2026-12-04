@@ -1,8 +1,10 @@
 import { UserAction, UserRole } from '@galaux/core-types';
 import { AuditService } from '../../audit/audit.service';
+import { CommentLikesEntity } from '../../typeorm/entities/CommentLikes.entity';
 import { CommentsEntity } from '../../typeorm/entities/Comments.entity';
 import { PostsEntity } from '../../typeorm/entities/Posts.entity';
 import { UsersEntity } from '../../typeorm/entities/Users.entity';
+import { CommentStatus } from '@galaux/core-types';
 import { CommentService } from './comment.service';
 
 describe('CommentService audit events', () => {
@@ -109,6 +111,149 @@ describe('CommentService audit events', () => {
       {
         userId: comment.author.id,
         action: UserAction.COMMENT_DELETE,
+        details: {
+          outcome: 'success',
+          commentId: comment.id,
+          postId: comment.postId,
+        },
+        actorUserId: 99,
+      },
+      manager,
+    );
+  });
+
+  it('returns comment like counts and the authenticated user state', async () => {
+    const comment = {
+      id: 51,
+      author: { id: 8, username: 'author' },
+      postId: 42,
+      content: 'Visible comment',
+      status: CommentStatus.APPROVED,
+    } as CommentsEntity;
+    const queryBuilder = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      leftJoin: jest.fn().mockReturnThis(),
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      groupBy: jest.fn().mockReturnThis(),
+      addGroupBy: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      setParameter: jest.fn().mockReturnThis(),
+      getRawAndEntities: jest.fn().mockResolvedValue({
+        entities: [comment],
+        raw: [{ likes_count: '3', is_liked_by_me: true }],
+      }),
+    };
+    const commentRepository = {
+      createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
+      count: jest.fn().mockResolvedValue(1),
+    };
+    const postRepository = {
+      exists: jest.fn().mockResolvedValue(true),
+    };
+    const service = new CommentService(
+      commentRepository as never,
+      postRepository as never,
+      {} as never,
+    );
+
+    const result = await service.getCommentsByPost(42, 1, 20, 99);
+
+    expect(result.data[0].likesCount).toBe(3);
+    expect(result.data[0].isLikedByMe).toBe(true);
+    expect(queryBuilder.setParameter).toHaveBeenCalledWith('currentUserId', 99);
+  });
+
+  it('audits a comment like with the comment author as target', async () => {
+    const comment = {
+      id: 51,
+      author: { id: 8 },
+      postId: 42,
+      status: CommentStatus.APPROVED,
+    } as CommentsEntity;
+    const commentsRepository = {
+      findOne: jest.fn().mockResolvedValue(comment),
+    };
+    const likesRepository = {
+      findOne: jest.fn().mockResolvedValue(null),
+      create: jest.fn((like: Partial<CommentLikesEntity>) => like),
+      save: jest.fn().mockResolvedValue(undefined),
+    };
+    const manager = {
+      getRepository: jest.fn((entity: unknown) =>
+        entity === CommentsEntity ? commentsRepository : likesRepository,
+      ),
+    };
+    const transaction = makeTransaction(manager);
+    const auditService = {
+      record: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new CommentService(
+      { manager: transaction } as never,
+      {} as never,
+      auditService as unknown as AuditService,
+    );
+
+    await expect(
+      service.toggleLike(99, comment.id, { actorUserId: 99 }),
+    ).resolves.toEqual({ liked: true, message: 'Comment liked' });
+
+    expect(auditService.record).toHaveBeenCalledWith(
+      {
+        userId: 8,
+        action: UserAction.COMMENT_LIKE,
+        details: {
+          outcome: 'success',
+          commentId: comment.id,
+          postId: comment.postId,
+        },
+        actorUserId: 99,
+      },
+      manager,
+    );
+  });
+
+  it('audits removing a comment like', async () => {
+    const comment = {
+      id: 51,
+      author: { id: 8 },
+      postId: 42,
+      status: CommentStatus.APPROVED,
+    } as CommentsEntity;
+    const existingLike = { userId: 99, commentId: comment.id };
+    const commentsRepository = {
+      findOne: jest.fn().mockResolvedValue(comment),
+    };
+    const likesRepository = {
+      findOne: jest.fn().mockResolvedValue(existingLike),
+      remove: jest.fn().mockResolvedValue(existingLike),
+    };
+    const manager = {
+      getRepository: jest.fn((entity: unknown) =>
+        entity === CommentsEntity ? commentsRepository : likesRepository,
+      ),
+    };
+    const transaction = makeTransaction(manager);
+    const auditService = {
+      record: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new CommentService(
+      { manager: transaction } as never,
+      {} as never,
+      auditService as unknown as AuditService,
+    );
+
+    await expect(
+      service.toggleLike(99, comment.id, { actorUserId: 99 }),
+    ).resolves.toEqual({ liked: false, message: 'Comment unliked' });
+
+    expect(auditService.record).toHaveBeenCalledWith(
+      {
+        userId: 8,
+        action: UserAction.COMMENT_UNLIKE,
         details: {
           outcome: 'success',
           commentId: comment.id,
