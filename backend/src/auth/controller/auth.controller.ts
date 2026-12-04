@@ -7,6 +7,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
+import type { Request as ExpressRequest } from 'express';
 import { AuthService } from '../service/auth.service';
 import { LocalAuthGuard } from '../guards/local-auth.guard';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
@@ -19,7 +20,15 @@ import {
 } from '@nestjs/swagger';
 import { LoginResponseDto } from '../dto/LoginResponse.dto';
 import { UserResponseDto } from '../../users/dto/UserResponse.dto';
+import { AuditRequestContext } from '../../audit/audit.service';
+import { IUser } from '../../utils/types';
 
+function getAuditRequestContext(request: ExpressRequest): AuditRequestContext {
+  return {
+    ipAddress: request.ip ?? null,
+    userAgent: request.get('user-agent') ?? null,
+  };
+}
 
 @ApiTags('Авторизация')
 @Controller('auth')
@@ -38,8 +47,8 @@ export class AuthController {
     },
   })
   @ApiOkResponse({ type: LoginResponseDto })
-  async login(@Request() req: any) {
-    return this.authService.login(req.user);
+  async login(@Request() req: ExpressRequest & { user: IUser }) {
+    return this.authService.login(req.user, getAuditRequestContext(req));
   }
 
   @UseGuards(JwtAuthGuard)
@@ -53,7 +62,8 @@ export class AuthController {
       },
     },
   })
-  async logout() {
+  async logout(@Request() req: ExpressRequest & { user: { id: number } }) {
+    await this.authService.logout(req.user.id, getAuditRequestContext(req));
     return { message: 'Logged out successfully' };
   }
 

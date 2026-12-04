@@ -25,4 +25,12 @@ export class CommentResponseDto {
   @Expose()
   @ApiProperty({ example: '2026-11-24T09:52:54.256Z' })
   createdAt: Date;
+
+  @Expose()
+  @ApiProperty({ example: 3 })
+  likesCount: number;
+
+  @Expose()
+  @ApiProperty({ example: false })
+  isLikedByMe: boolean;
 }

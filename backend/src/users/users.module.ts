@@ -7,10 +7,12 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserCustomsEntity } from '../typeorm/entities/UserCustoms.entity';
 import { UserRolesEntity } from '../typeorm/entities/UserRoles.entity';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([UsersEntity, UserCustomsEntity, UserRolesEntity]),
+    AuditModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -24,4 +26,4 @@ import { UserRolesEntity } from '../typeorm/entities/UserRoles.entity';
   providers: [UserService],
   exports: [UserService],
 })
-export class UsersModule { }
+export class UsersModule {}

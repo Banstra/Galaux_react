@@ -9,35 +9,56 @@ import { ILike, Repository } from 'typeorm';
 import { CreateUserDto } from '../dto/CreateUser.dto';
 import * as argon2 from 'argon2';
 import { UpdateUserDto } from '../dto/UpdateUser.dto';
-import { UserRole } from '@galaux/core-types';
+import { UserAction, UserRole } from '@galaux/core-types';
 import { UserCustomsEntity } from '../../typeorm/entities/UserCustoms.entity';
+import { AuditRequestContext, AuditService } from '../../audit/audit.service';
+import { CosmeticBannersEntity } from '../../typeorm/entities/CosmeticBanners.entity';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectRepository(UsersEntity)
     private userRepository: Repository<UsersEntity>,
-    @InjectRepository(UserCustomsEntity)
-    private userCustomsRepository: Repository<UserCustomsEntity>,
+    private auditService: AuditService,
   ) {}
 
-  async createUser(createUserDto: CreateUserDto): Promise<UsersEntity> {
+  async createUser(
+    createUserDto: CreateUserDto,
+    context: AuditRequestContext = {},
+  ): Promise<UsersEntity> {
     const existUser = await this.userRepository.findOne({
       where: { email: createUserDto.email },
     });
     if (existUser) throw new BadRequestException('This email is already taken');
 
-    const newUser = this.userRepository.create({
-      email: createUserDto.email,
-      passwordHash: await argon2.hash(createUserDto.password),
-      username: createUserDto.username,
-      userRoles: [{ role: UserRole.PLAYER }],
-      balance: '0',
-      isOnline: false,
-    });
+    const passwordHash = await argon2.hash(createUserDto.password);
+    const userId = await this.userRepository.manager.transaction(
+      async (manager) => {
+        const usersRepository = manager.getRepository(UsersEntity);
+        const newUser = usersRepository.create({
+          email: createUserDto.email,
+          passwordHash,
+          username: createUserDto.username,
+          userRoles: [{ role: UserRole.PLAYER }],
+          balance: '0',
+          isOnline: false,
+        });
 
-    const savedUser = await this.userRepository.save(newUser);
-    return this.findById(savedUser.id);
+        const savedUser = await usersRepository.save(newUser);
+        await this.auditService.record(
+          {
+            userId: savedUser.id,
+            action: UserAction.REGISTER,
+            details: { outcome: 'success' },
+            ...context,
+          },
+          manager,
+        );
+        return savedUser.id;
+      },
+    );
+
+    return this.findById(userId);
   }
 
   async findByUsername(username: string): Promise<UsersEntity | null> {
@@ -69,42 +90,76 @@ export class UserService {
   async updateProfile(
     userId: number,
     updateUserDto: UpdateUserDto,
+    context: AuditRequestContext = {},
   ): Promise<UsersEntity> {
-    const user = await this.userRepository.findOne({
-      where: { id: userId },
-      relations: { userCustoms: true, userRoles: true },
-    });
+    const changedFields = (
+      [
+        'displayName',
+        'profileInfo',
+        'avatarUrl',
+        'skinUrl',
+        'bio',
+        'activeBannerId',
+        'telegramLink',
+        'discordLink',
+      ] as const
+    ).filter((field) => updateUserDto[field] !== undefined);
 
-    if (!user) throw new NotFoundException('User not found');
-    if (updateUserDto.displayName !== undefined)
-      user.displayName = updateUserDto.displayName;
-    if (updateUserDto.profileInfo !== undefined)
-      user.profileInfo = updateUserDto.profileInfo;
-    if (updateUserDto.telegramLink !== undefined)
-      user.telegramLink = updateUserDto.telegramLink;
-    if (updateUserDto.discordLink !== undefined)
-      user.discordLink = updateUserDto.discordLink;
-    const hasCustomFields =
-      updateUserDto.avatarUrl !== undefined ||
-      updateUserDto.skinUrl !== undefined ||
-      updateUserDto.bio !== undefined ||
-      updateUserDto.activeBannerId !== undefined;
+    return this.userRepository.manager.transaction(async (manager) => {
+      const usersRepository = manager.getRepository(UsersEntity);
+      const user = await usersRepository.findOne({
+        where: { id: userId },
+        relations: { userCustoms: true, userRoles: true },
+      });
 
-    if (hasCustomFields) {
-      if (!user.userCustoms) {
-        user.userCustoms = this.userCustomsRepository.create({ userId });
+      if (!user) throw new NotFoundException('User not found');
+      if (updateUserDto.displayName !== undefined)
+        user.displayName = updateUserDto.displayName;
+      if (updateUserDto.profileInfo !== undefined)
+        user.profileInfo = updateUserDto.profileInfo;
+      if (updateUserDto.telegramLink !== undefined)
+        user.telegramLink = updateUserDto.telegramLink;
+      if (updateUserDto.discordLink !== undefined)
+        user.discordLink = updateUserDto.discordLink;
+
+      const hasCustomFields = changedFields.some((field) =>
+        ['avatarUrl', 'skinUrl', 'bio', 'activeBannerId'].includes(field),
+      );
+      if (hasCustomFields) {
+        const customsRepository = manager.getRepository(UserCustomsEntity);
+        const customs =
+          user.userCustoms ?? customsRepository.create({ userId });
+
+        if (updateUserDto.avatarUrl !== undefined)
+          customs.avatarUrl = updateUserDto.avatarUrl;
+        if (updateUserDto.skinUrl !== undefined)
+          customs.skinUrl = updateUserDto.skinUrl;
+        if (updateUserDto.bio !== undefined) customs.bio = updateUserDto.bio;
+        if (updateUserDto.activeBannerId !== undefined) {
+          const banner = await manager
+            .getRepository(CosmeticBannersEntity)
+            .findOne({ where: { id: updateUserDto.activeBannerId } });
+          if (!banner) throw new NotFoundException('Banner not found');
+          customs.activeBanner = banner;
+        }
+
+        user.userCustoms = await customsRepository.save(customs);
       }
-      if (updateUserDto.avatarUrl !== undefined)
-        user.userCustoms.avatarUrl = updateUserDto.avatarUrl;
-      if (updateUserDto.skinUrl !== undefined)
-        user.userCustoms.skinUrl = updateUserDto.skinUrl;
-      if (updateUserDto.bio !== undefined)
-        user.userCustoms.bio = updateUserDto.bio;
-      if (updateUserDto.activeBannerId !== undefined)
-        user.userCustoms.activeBanner.id = updateUserDto.activeBannerId;
-      await this.userCustomsRepository.save(user.userCustoms);
-    }
-    return this.userRepository.save(user);
+
+      const updatedUser = await usersRepository.save(user);
+      if (changedFields.length > 0) {
+        await this.auditService.record(
+          {
+            userId,
+            action: UserAction.PROFILE_UPDATE,
+            details: { changedFields },
+            ...context,
+          },
+          manager,
+        );
+      }
+      return updatedUser;
+    });
   }
 
   async findAll(page = 1, limit = 20) {

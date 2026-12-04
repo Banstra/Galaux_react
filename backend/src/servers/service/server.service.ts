@@ -9,7 +9,9 @@ import { QueryFailedError, Repository } from 'typeorm';
 import {
   ServerOwnerRole,
   ServerShopDetailsDto,
+  UserAction,
 } from '@galaux/core-types';
+import { AuditRequestContext, AuditService } from '../../audit/audit.service';
 import { ServersEntity } from '../../typeorm/entities/Servers.entity';
 import { McVersionsEntity } from '../../typeorm/entities/McVersions.entity';
 import { ModpacksEntity } from '../../typeorm/entities/Modpacks.entity';
@@ -38,29 +40,54 @@ export class ServerService {
     private usersRepository: Repository<UsersEntity>,
     @InjectRepository(ShopsEntity)
     private shopsRepository: Repository<ShopsEntity>,
+    private auditService: AuditService,
   ) {}
 
-  async createServer(createServerDto: CreateServerDto): Promise<ServersEntity> {
-    const existingServer = await this.serverRepository.findOne({
-      where: { ip: createServerDto.ip },
+  async createServer(
+    createServerDto: CreateServerDto,
+    context: AuditRequestContext = {},
+  ): Promise<ServersEntity> {
+    return this.serverRepository.manager.transaction(async (manager) => {
+      const serverRepository = manager.getRepository(ServersEntity);
+      const mcVersionRepository = manager.getRepository(McVersionsEntity);
+      const existingServer = await serverRepository.findOne({
+        where: { ip: createServerDto.ip },
+      });
+      if (existingServer) {
+        throw new BadRequestException('Server with this IP already exists');
+      }
+
+      await this.ensureMcVersionExists(
+        createServerDto.mcVersionId,
+        mcVersionRepository,
+      );
+
+      const server = serverRepository.create({
+        name: createServerDto.name,
+        ip: createServerDto.ip,
+        status: createServerDto.status ?? 'offline',
+        description: createServerDto.description ?? null,
+        isWhitelist: createServerDto.isWhitelist ?? false,
+        mcVersionId: createServerDto.mcVersionId,
+      });
+
+      const savedServer = await serverRepository.save(server);
+      await this.auditService.record(
+        {
+          userId: context.actorUserId ?? null,
+          action: UserAction.SERVER_CREATE,
+          details: {
+            outcome: 'success',
+            serverId: savedServer.id,
+          },
+          ...context,
+          actorUserId: context.actorUserId ?? null,
+        },
+        manager,
+      );
+
+      return this.loadServer(serverRepository, savedServer.id);
     });
-    if (existingServer) {
-      throw new BadRequestException('Server with this IP already exists');
-    }
-
-    await this.ensureMcVersionExists(createServerDto.mcVersionId);
-
-    const server = this.serverRepository.create({
-      name: createServerDto.name,
-      ip: createServerDto.ip,
-      status: createServerDto.status ?? 'offline',
-      description: createServerDto.description ?? null,
-      isWhitelist: createServerDto.isWhitelist ?? false,
-      mcVersionId: createServerDto.mcVersionId,
-    });
-
-    const savedServer = await this.serverRepository.save(server);
-    return this.findById(savedServer.id);
   }
 
   async findAll(page = 1, limit = 20) {
@@ -81,7 +108,136 @@ export class ServerService {
   }
 
   async findById(id: number): Promise<ServersEntity> {
-    const server = await this.serverRepository.findOne({
+    return this.loadServer(this.serverRepository, id);
+  }
+
+  async updateServer(
+    id: number,
+    updateServerDto: UpdateServerDto,
+    context: AuditRequestContext = {},
+  ): Promise<ServersEntity> {
+    return this.serverRepository.manager.transaction(async (manager) => {
+      const serverRepository = manager.getRepository(ServersEntity);
+      const mcVersionRepository = manager.getRepository(McVersionsEntity);
+      const server = await this.loadServer(serverRepository, id);
+
+      if (
+        updateServerDto.ip !== undefined &&
+        updateServerDto.ip !== server.ip
+      ) {
+        const existingServer = await serverRepository.findOne({
+          where: { ip: updateServerDto.ip },
+        });
+        if (existingServer) {
+          throw new BadRequestException('Server with this IP already exists');
+        }
+      }
+
+      if (updateServerDto.mcVersionId !== undefined) {
+        await this.ensureMcVersionExists(
+          updateServerDto.mcVersionId,
+          mcVersionRepository,
+        );
+      }
+
+      const changedFields: string[] = [];
+      if (
+        updateServerDto.name !== undefined &&
+        updateServerDto.name !== server.name
+      ) {
+        server.name = updateServerDto.name;
+        changedFields.push('name');
+      }
+      if (
+        updateServerDto.ip !== undefined &&
+        updateServerDto.ip !== server.ip
+      ) {
+        server.ip = updateServerDto.ip;
+        changedFields.push('ip');
+      }
+      if (
+        updateServerDto.status !== undefined &&
+        updateServerDto.status !== server.status
+      ) {
+        server.status = updateServerDto.status;
+        changedFields.push('status');
+      }
+      if (
+        updateServerDto.description !== undefined &&
+        updateServerDto.description !== server.description
+      ) {
+        server.description = updateServerDto.description;
+        changedFields.push('description');
+      }
+      if (
+        updateServerDto.isWhitelist !== undefined &&
+        updateServerDto.isWhitelist !== server.isWhitelist
+      ) {
+        server.isWhitelist = updateServerDto.isWhitelist;
+        changedFields.push('isWhitelist');
+      }
+      if (
+        updateServerDto.mcVersionId !== undefined &&
+        updateServerDto.mcVersionId !== server.mcVersionId
+      ) {
+        server.mcVersionId = updateServerDto.mcVersionId;
+        changedFields.push('mcVersionId');
+      }
+
+      await serverRepository.save(server);
+
+      if (changedFields.length > 0) {
+        await this.auditService.record(
+          {
+            userId: context.actorUserId ?? null,
+            action: UserAction.SERVER_UPDATE,
+            details: {
+              outcome: 'success',
+              serverId: server.id,
+              changedFields,
+            },
+            ...context,
+            actorUserId: context.actorUserId ?? null,
+          },
+          manager,
+        );
+      }
+
+      return this.loadServer(serverRepository, server.id);
+    });
+  }
+
+  async deleteServer(
+    id: number,
+    context: AuditRequestContext = {},
+  ): Promise<{ message: string }> {
+    return this.serverRepository.manager.transaction(async (manager) => {
+      const serverRepository = manager.getRepository(ServersEntity);
+      const server = await this.loadServer(serverRepository, id);
+
+      await serverRepository.remove(server);
+      await this.auditService.record(
+        {
+          userId: context.actorUserId ?? null,
+          action: UserAction.SERVER_DELETE,
+          details: {
+            outcome: 'success',
+            serverId: server.id,
+          },
+          ...context,
+          actorUserId: context.actorUserId ?? null,
+        },
+        manager,
+      );
+      return { message: 'Server deleted successfully' };
+    });
+  }
+
+  private async loadServer(
+    repository: Repository<ServersEntity>,
+    id: number,
+  ): Promise<ServersEntity> {
+    const server = await repository.findOne({
       where: { id },
       relations: {
         mcVersion: true,
@@ -96,40 +252,6 @@ export class ServerService {
       throw new NotFoundException('Server not found');
     }
     return server;
-  }
-
-  async updateServer(
-    id: number,
-    updateServerDto: UpdateServerDto,
-  ): Promise<ServersEntity> {
-    const server = await this.findById(id);
-
-    if (updateServerDto.ip !== undefined && updateServerDto.ip !== server.ip) {
-      const existingServer = await this.serverRepository.findOne({
-        where: { ip: updateServerDto.ip },
-      });
-      if (existingServer) {
-        throw new BadRequestException('Server with this IP already exists');
-      }
-    }
-
-    if (updateServerDto.mcVersionId !== undefined) {
-      await this.ensureMcVersionExists(updateServerDto.mcVersionId);
-    }
-
-    if (updateServerDto.name !== undefined) server.name = updateServerDto.name;
-    if (updateServerDto.ip !== undefined) server.ip = updateServerDto.ip;
-    if (updateServerDto.status !== undefined)
-      server.status = updateServerDto.status;
-    if (updateServerDto.description !== undefined)
-      server.description = updateServerDto.description;
-    if (updateServerDto.isWhitelist !== undefined)
-      server.isWhitelist = updateServerDto.isWhitelist;
-    if (updateServerDto.mcVersionId !== undefined)
-      server.mcVersionId = updateServerDto.mcVersionId;
-
-    await this.serverRepository.save(server);
-    return this.findById(server.id);
   }
 
   async assignModpack(
@@ -281,15 +403,11 @@ export class ServerService {
     };
   }
 
-  async deleteServer(id: number): Promise<{ message: string }> {
-    const server = await this.findById(id);
-
-    await this.serverRepository.remove(server);
-    return { message: 'Server deleted successfully' };
-  }
-
-  private async ensureMcVersionExists(mcVersionId: number): Promise<void> {
-    const mcVersion = await this.mcVersionRepository.findOne({
+  private async ensureMcVersionExists(
+    mcVersionId: number,
+    repository: Repository<McVersionsEntity> = this.mcVersionRepository,
+  ): Promise<void> {
+    const mcVersion = await repository.findOne({
       where: { id: mcVersionId },
     });
     if (!mcVersion) {

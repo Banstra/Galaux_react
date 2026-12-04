@@ -17,6 +17,7 @@ export function Navigation() {
         { name: 'Комментарии', href: '/comments' },
         { name: 'Баны', href: '/bans' },
         { name: 'Транзакции', href: '/transactions' },
+        { name: 'Журнал аудита', href: '/logs' },
     ];
 
     return (
@@ -28,11 +29,10 @@ export function Navigation() {
                     <Link
                         key={item.href}
                         href={item.href}
-                        className={`block px-4 py-2.5 rounded-lg transition-colors ${
-                            isActive
-                                ? 'bg-blue-600 text-white font-medium'
-                                : 'hover:bg-gray-800 text-gray-300 hover:text-white'
-                        }`}
+                        className={`block px-4 py-2.5 rounded-lg transition-colors ${isActive
+                            ? 'bg-blue-600 text-white font-medium'
+                            : 'hover:bg-gray-800 text-gray-300 hover:text-white'
+                            }`}
                     >
                         {item.name}
                     </Link>

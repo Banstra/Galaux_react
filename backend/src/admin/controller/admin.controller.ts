@@ -15,6 +15,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import type { Request as ExpressRequest } from 'express';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -24,6 +25,7 @@ import {
 } from '@nestjs/swagger';
 import {
   AdminBanDto,
+  AdminAuditLogDto,
   AdminCommentDto,
   AdminDashboardDto,
   AdminTransactionDto,
@@ -32,6 +34,7 @@ import {
   PaginatedResponseDto,
   ServerAssignableUserDto,
   TransactionStatus,
+  UserAction,
 } from '@galaux/core-types';
 import { plainToInstance } from 'class-transformer';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -60,6 +63,67 @@ export class AdminController {
   @Get('dashboard')
   getDashboard(): Promise<AdminDashboardDto> {
     return this.adminService.getDashboard();
+  }
+
+  @Get('logs')
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 20, maximum: 100 })
+  @ApiQuery({ name: 'action', required: false, enum: UserAction })
+  @ApiQuery({ name: 'userId', required: false, example: 42 })
+  async findAuditLogs(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('action') action?: UserAction,
+    @Query('userId') userIdValue?: string,
+  ): Promise<PaginatedResponseDto<AdminAuditLogDto>> {
+    if (
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new BadRequestException('Invalid audit log pagination');
+    }
+    if (action && !Object.values(UserAction).includes(action)) {
+      throw new BadRequestException('Invalid audit log action');
+    }
+
+    let userId: number | undefined;
+    if (userIdValue?.trim()) {
+      userId = Number(userIdValue);
+      if (!Number.isSafeInteger(userId) || userId < 1 || userId > 2147483647) {
+        throw new BadRequestException('Invalid audit log user ID');
+      }
+    }
+
+    const result = await this.adminService.findAuditLogs(
+      page,
+      limit,
+      action,
+      userId,
+    );
+
+    return {
+      ...result,
+      data: result.data.map((log) => ({
+        id: log.id,
+        userId: log.userId,
+        user: log.user
+          ? {
+              id: log.user.id,
+              username: log.user.username,
+              displayName: log.user.displayName,
+              isOnline: log.user.isOnline ?? false,
+            }
+          : null,
+        action: log.action,
+        details: log.details,
+        ipAddress: log.ipAddress,
+        userAgent: log.userAgent,
+        createdAt: log.createdAt.toISOString(),
+      })),
+    };
   }
 
   @Get('server-users/search')
@@ -95,8 +159,10 @@ export class AdminController {
   @Get('users/:id')
   async findUserDetails(
     @Param('id', ParseIntPipe) id: number,
-    @Query('postsPage', new DefaultValuePipe(1), ParseIntPipe) postsPage: number,
-    @Query('commentsPage', new DefaultValuePipe(1), ParseIntPipe) commentsPage: number,
+    @Query('postsPage', new DefaultValuePipe(1), ParseIntPipe)
+    postsPage: number,
+    @Query('commentsPage', new DefaultValuePipe(1), ParseIntPipe)
+    commentsPage: number,
     @Query('transactionsPage', new DefaultValuePipe(1), ParseIntPipe)
     transactionsPage: number,
     @Query('bansPage', new DefaultValuePipe(1), ParseIntPipe) bansPage: number,
@@ -219,10 +285,17 @@ export class AdminController {
   @ApiBody({ type: UpdateUserDto })
   @ApiOkResponse({ type: UserResponseDto })
   async updateUserProfile(
+    @Request() req: ExpressRequest & { user: { id: number } },
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
   ): Promise<UserResponseDto> {
-    return this.toUserResponse(await this.userService.updateProfile(id, dto));
+    return this.toUserResponse(
+      await this.userService.updateProfile(id, dto, {
+        actorUserId: req.user.id,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get('user-agent') ?? null,
+      }),
+    );
   }
 
   @Patch('users/:id/roles')

@@ -26,6 +26,12 @@ import { PostResponseDto } from '../dto/PostResponse.dto';
 import { UpdatePostDto } from '../dto/UpdatePost.dto';
 import { LikeResponseDto } from '../dto/LikeResponse.dto';
 import { plainToInstance } from 'class-transformer';
+import type { Request as ExpressRequest } from 'express';
+import { UserRole } from '@galaux/core-types';
+
+type AuthenticatedRequest = ExpressRequest & {
+  user: { id: number; roles: UserRole[] };
+};
 
 @ApiTags('Посты')
 @Controller('post')
@@ -38,13 +44,18 @@ export class PostController {
   @ApiBody({ type: CreatePostDto })
   @ApiOkResponse({ type: PostResponseDto })
   async create(
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
     @Body() createPostDto: CreatePostDto,
   ): Promise<PostResponseDto> {
     const post = await this.postsService.createPost(
       req.user.id,
       req.user.roles,
       createPostDto,
+      {
+        actorUserId: req.user.id,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get('user-agent') ?? null,
+      },
     );
 
     return plainToInstance(
@@ -97,10 +108,14 @@ export class PostController {
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: LikeResponseDto })
   async toggleLike(
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
     @Param('id') postId: number,
   ): Promise<LikeResponseDto> {
-    const result = await this.postsService.toggleLike(req.user.id, postId);
+    const result = await this.postsService.toggleLike(req.user.id, postId, {
+      actorUserId: req.user.id,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
     return plainToInstance(LikeResponseDto, result, {
       excludeExtraneousValues: true,
     });
@@ -112,7 +127,7 @@ export class PostController {
   @ApiBody({ type: UpdatePostDto })
   @ApiOkResponse({ type: PostResponseDto })
   async updatePost(
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
     @Param('id') postId: number,
     @Body() updatePostDto: UpdatePostDto,
   ): Promise<PostResponseDto> {
@@ -120,6 +135,11 @@ export class PostController {
       req.user.id,
       postId,
       updatePostDto,
+      {
+        actorUserId: req.user.id,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get('user-agent') ?? null,
+      },
     );
 
     return plainToInstance(
@@ -137,7 +157,14 @@ export class PostController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  async deletePost(@Request() req: any, @Param('id') postId: number) {
-    return this.postsService.deletePost(req.user.id, postId, req.user.roles);
+  async deletePost(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') postId: number,
+  ) {
+    return this.postsService.deletePost(req.user.id, postId, req.user.roles, {
+      actorUserId: req.user.id,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
   }
 }

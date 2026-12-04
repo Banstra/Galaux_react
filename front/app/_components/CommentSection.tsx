@@ -1,16 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Send, Trash2, Loader2, MessageCircle } from 'lucide-react';
+import { Send, Trash2, Loader2, MessageCircle, Heart } from 'lucide-react';
 import { fetchAPI } from '@/lib/api';
 import { useAuthStore } from '@/lib/store/useAuthStore';
+import type { CommentDto } from '@galaux/core-types';
 
-type Comment = {
-  id: number;
-  content: string;
-  author: { id: number; username: string };
-  created_at: string;
-};
+type Comment = CommentDto;
 
 export default function CommentSection({
                                          postId,
@@ -24,6 +20,7 @@ export default function CommentSection({
   const [newComment, setNewComment] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [likingComments, setLikingComments] = useState<Set<number>>(new Set());
 
   const currentUser = useAuthStore((s) => s.user);
 
@@ -72,6 +69,72 @@ export default function CommentSection({
       setComments((prev) => prev.filter((c) => c.id !== commentId));
     } catch (err) {
       console.error('Ошибка удаления:', err);
+    }
+  }
+
+  async function handleToggleLike(commentId: number) {
+    const comment = comments.find((item) => item.id === commentId);
+    if (!currentUser || !comment || likingComments.has(commentId)) return;
+
+    setLikingComments((previous) => new Set(previous).add(commentId));
+    setComments((previous) =>
+      previous.map((item) =>
+        item.id === commentId
+          ? {
+              ...item,
+              isLikedByMe: !item.isLikedByMe,
+              likesCount: Math.max(
+                0,
+                item.likesCount + (item.isLikedByMe ? -1 : 1),
+              ),
+            }
+          : item,
+      ),
+    );
+
+    try {
+      const result = await fetchAPI(`/comment/${commentId}/like`, {
+        method: 'POST',
+      });
+      if (typeof result?.liked !== 'boolean') {
+        throw new Error('Invalid comment-like response');
+      }
+
+      setComments((previous) =>
+        previous.map((item) => {
+          if (item.id !== commentId) return item;
+          const countDelta =
+            result.liked === comment.isLikedByMe
+              ? 0
+              : result.liked
+                ? 1
+                : -1;
+          return {
+            ...item,
+            isLikedByMe: result.liked,
+            likesCount: Math.max(0, comment.likesCount + countDelta),
+          };
+        }),
+      );
+    } catch (error) {
+      setComments((previous) =>
+        previous.map((item) =>
+          item.id === commentId
+            ? {
+                ...item,
+                isLikedByMe: comment.isLikedByMe,
+                likesCount: comment.likesCount,
+              }
+            : item,
+        ),
+      );
+      console.error('Ошибка переключения лайка:', error);
+    } finally {
+      setLikingComments((previous) => {
+        const next = new Set(previous);
+        next.delete(commentId);
+        return next;
+      });
     }
   }
 
@@ -151,13 +214,36 @@ export default function CommentSection({
                           {c.author.username}
                         </span>
                                 <span className="text-xs text-slate-500">
-                          {timeAgo(c.created_at)}
+                          {timeAgo(c.createdAt)}
                         </span>
                               </div>
                               <p className="text-sm text-slate-300 mt-1 break-words">
                                 {c.content}
                               </p>
                             </div>
+                            {currentUser && (
+                              <button
+                                onClick={() => handleToggleLike(c.id)}
+                                disabled={likingComments.has(c.id)}
+                                aria-label={
+                                  c.isLikedByMe
+                                    ? 'Убрать лайк'
+                                    : 'Поставить лайк'
+                                }
+                                aria-pressed={c.isLikedByMe}
+                                className={`flex items-center gap-1 self-start p-1 text-xs transition-colors disabled:opacity-50 ${
+                                  c.isLikedByMe
+                                    ? 'text-coral'
+                                    : 'text-slate-500 hover:text-coral'
+                                }`}
+                              >
+                                <Heart
+                                  size={14}
+                                  fill={c.isLikedByMe ? 'currentColor' : 'none'}
+                                />
+                                <span>{c.likesCount}</span>
+                              </button>
+                            )}
                             {isOwner && (
                                 <button
                                     onClick={() => handleDeleteComment(c.id)}
