@@ -5,6 +5,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { UserLogsEntity } from '../typeorm/entities/UserLogs.entity';
 
 export interface AuditRequestContext {
+  actorUserId?: number | null;
   ipAddress?: string | null;
   userAgent?: string | null;
 }
@@ -28,7 +29,10 @@ export class AuditService {
     await repository.insert({
       userId: event.userId,
       action: event.action,
-      details: event.details ?? null,
+      details: {
+        ...event.details,
+        actorUserId: event.actorUserId ?? event.userId,
+      },
       ipAddress: event.ipAddress ?? null,
       userAgent: event.userAgent ?? null,
     });
