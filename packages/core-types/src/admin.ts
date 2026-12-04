@@ -56,6 +56,17 @@ export interface AdminUserLogDto {
     createdAt: string;
 }
 
+export interface AdminAuditLogDto {
+    id: number;
+    userId: number | null;
+    user: UserShortDto | null;
+    action: UserAction;
+    details: object | null;
+    ipAddress: string | null;
+    userAgent: string | null;
+    createdAt: string;
+}
+
 export interface AdminUserDetailsDto {
     user: UserProfileDto;
     account: {

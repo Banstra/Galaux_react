@@ -13,9 +13,10 @@ import {
   PaginatedResponseDto,
   ServerAssignableUserDto,
   TransactionStatus,
+  UserAction,
   UserRole,
 } from '@galaux/core-types';
-import { ILike, QueryFailedError, Repository } from 'typeorm';
+import { FindOptionsWhere, ILike, QueryFailedError, Repository } from 'typeorm';
 import { BansEntity } from '../../typeorm/entities/Bans.entity';
 import { CommentsEntity } from '../../typeorm/entities/Comments.entity';
 import { ModpacksEntity } from '../../typeorm/entities/Modpacks.entity';
@@ -98,6 +99,27 @@ export class AdminService {
       activeBans,
       transactions,
     };
+  }
+
+  async findAuditLogs(
+    page: number,
+    limit: number,
+    action?: UserAction,
+    userId?: number,
+  ) {
+    const where: FindOptionsWhere<UserLogsEntity> = {};
+    if (action) where.action = action;
+    if (userId !== undefined) where.userId = userId;
+
+    const [data, total] = await this.userLogRepository.findAndCount({
+      where,
+      relations: { user: true },
+      skip: (page - 1) * limit,
+      take: limit,
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+
+    return { data, total, page, limit };
   }
 
   async findUserById(id: number): Promise<UsersEntity> {

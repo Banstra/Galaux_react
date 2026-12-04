@@ -25,6 +25,7 @@ import {
 } from '@nestjs/swagger';
 import {
   AdminBanDto,
+  AdminAuditLogDto,
   AdminCommentDto,
   AdminDashboardDto,
   AdminTransactionDto,
@@ -33,6 +34,7 @@ import {
   PaginatedResponseDto,
   ServerAssignableUserDto,
   TransactionStatus,
+  UserAction,
 } from '@galaux/core-types';
 import { plainToInstance } from 'class-transformer';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -61,6 +63,67 @@ export class AdminController {
   @Get('dashboard')
   getDashboard(): Promise<AdminDashboardDto> {
     return this.adminService.getDashboard();
+  }
+
+  @Get('logs')
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 20, maximum: 100 })
+  @ApiQuery({ name: 'action', required: false, enum: UserAction })
+  @ApiQuery({ name: 'userId', required: false, example: 42 })
+  async findAuditLogs(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('action') action?: UserAction,
+    @Query('userId') userIdValue?: string,
+  ): Promise<PaginatedResponseDto<AdminAuditLogDto>> {
+    if (
+      !Number.isSafeInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new BadRequestException('Invalid audit log pagination');
+    }
+    if (action && !Object.values(UserAction).includes(action)) {
+      throw new BadRequestException('Invalid audit log action');
+    }
+
+    let userId: number | undefined;
+    if (userIdValue?.trim()) {
+      userId = Number(userIdValue);
+      if (!Number.isSafeInteger(userId) || userId < 1 || userId > 2147483647) {
+        throw new BadRequestException('Invalid audit log user ID');
+      }
+    }
+
+    const result = await this.adminService.findAuditLogs(
+      page,
+      limit,
+      action,
+      userId,
+    );
+
+    return {
+      ...result,
+      data: result.data.map((log) => ({
+        id: log.id,
+        userId: log.userId,
+        user: log.user
+          ? {
+              id: log.user.id,
+              username: log.user.username,
+              displayName: log.user.displayName,
+              isOnline: log.user.isOnline ?? false,
+            }
+          : null,
+        action: log.action,
+        details: log.details,
+        ipAddress: log.ipAddress,
+        userAgent: log.userAgent,
+        createdAt: log.createdAt.toISOString(),
+      })),
+    };
   }
 
   @Get('server-users/search')
