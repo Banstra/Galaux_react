@@ -17,6 +17,7 @@ export function Navigation() {
         { name: 'Комментарии', href: '/comments' },
         { name: 'Баны', href: '/bans' },
         { name: 'Транзакции', href: '/transactions' },
+        { name: 'Журнал аудита', href: '/logs' },
     ];
 
     return (
