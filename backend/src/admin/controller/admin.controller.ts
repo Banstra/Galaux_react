@@ -15,6 +15,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import type { Request as ExpressRequest } from 'express';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -95,8 +96,10 @@ export class AdminController {
   @Get('users/:id')
   async findUserDetails(
     @Param('id', ParseIntPipe) id: number,
-    @Query('postsPage', new DefaultValuePipe(1), ParseIntPipe) postsPage: number,
-    @Query('commentsPage', new DefaultValuePipe(1), ParseIntPipe) commentsPage: number,
+    @Query('postsPage', new DefaultValuePipe(1), ParseIntPipe)
+    postsPage: number,
+    @Query('commentsPage', new DefaultValuePipe(1), ParseIntPipe)
+    commentsPage: number,
     @Query('transactionsPage', new DefaultValuePipe(1), ParseIntPipe)
     transactionsPage: number,
     @Query('bansPage', new DefaultValuePipe(1), ParseIntPipe) bansPage: number,
@@ -219,10 +222,17 @@ export class AdminController {
   @ApiBody({ type: UpdateUserDto })
   @ApiOkResponse({ type: UserResponseDto })
   async updateUserProfile(
+    @Request() req: ExpressRequest & { user: { id: number } },
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
   ): Promise<UserResponseDto> {
-    return this.toUserResponse(await this.userService.updateProfile(id, dto));
+    return this.toUserResponse(
+      await this.userService.updateProfile(id, dto, {
+        actorUserId: req.user.id,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get('user-agent') ?? null,
+      }),
+    );
   }
 
   @Patch('users/:id/roles')
