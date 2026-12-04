@@ -19,7 +19,9 @@ import {
   ValidationPipe,
   ParseIntPipe,
   DefaultValuePipe,
+  Request,
 } from '@nestjs/common';
+import type { Request as ExpressRequest } from 'express';
 import { ServerService } from '../service/server.service';
 import { AssignServerModpackDto } from '../dto/AssignServerModpack.dto';
 import { CreateServerMemberDto } from '../dto/CreateServerMember.dto';
@@ -30,9 +32,13 @@ import { UpdateServerShopDto } from '../dto/UpdateServerShop.dto';
 import { ServerResponseDto } from '../dto/ServerResponse.dto';
 import { ServerShopDetailsResponseDto } from '../dto/ServerShopDetailsResponse.dto';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
-import { AdminGuard } from '../../auth/guards/admin.guard';
+import { ServerAdminGuard } from '../guards/server-admin.guard';
 import { ServerManagementGuard } from '../guards/server-management.guard';
 import { toServerResponseDto } from '../dto/server-response.mapper';
+
+type AuthenticatedRequest = ExpressRequest & {
+  user: { id: number };
+};
 
 @ApiTags('Серверы')
 @Controller('server')
@@ -40,15 +46,20 @@ export class ServerController {
   constructor(private readonly serverService: ServerService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, ServerAdminGuard)
   @ApiBearerAuth('access-token')
   @UsePipes(new ValidationPipe())
   @ApiBody({ type: CreateServerDto })
   @ApiOkResponse({ type: ServerResponseDto })
   async create(
+    @Request() req: AuthenticatedRequest,
     @Body() createServerDto: CreateServerDto,
   ): Promise<ServerResponseDto> {
-    const server = await this.serverService.createServer(createServerDto);
+    const server = await this.serverService.createServer(createServerDto, {
+      actorUserId: req.user.id,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
     return toServerResponseDto(server);
   }
 
@@ -104,10 +115,15 @@ export class ServerController {
   @ApiBody({ type: UpdateServerDto })
   @ApiOkResponse({ type: ServerResponseDto })
   async update(
+    @Request() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,
     @Body() updateServerDto: UpdateServerDto,
   ): Promise<ServerResponseDto> {
-    const server = await this.serverService.updateServer(id, updateServerDto);
+    const server = await this.serverService.updateServer(id, updateServerDto, {
+      actorUserId: req.user.id,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
     return toServerResponseDto(server);
   }
 
@@ -182,7 +198,14 @@ export class ServerController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard, ServerManagementGuard)
   @ApiBearerAuth('access-token')
-  delete(@Param('id', ParseIntPipe) id: number) {
-    return this.serverService.deleteServer(id);
+  delete(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.serverService.deleteServer(id, {
+      actorUserId: req.user.id,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
   }
 }
