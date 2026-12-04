@@ -25,6 +25,11 @@ import {
 import { FriendshipResponseDto } from '../dto/FriendshipResponse.dto';
 import { plainToInstance } from 'class-transformer';
 import { UserShortResponseDto } from '../../users/dto/UserShortResponse.dto';
+import type { Request as ExpressRequest } from 'express';
+
+type AuthenticatedRequest = ExpressRequest & {
+  user: { id: number };
+};
 
 @ApiTags('Друзья')
 @Controller('friendship')
@@ -41,12 +46,17 @@ export class FriendshipController {
   })
   @ApiOkResponse({ type: FriendshipResponseDto })
   async sendRequest(
-    @Request() req: any,
-    @Param('addresseeId') addresseeId: number,
+    @Request() req: AuthenticatedRequest,
+    @Param('addresseeId', ParseIntPipe) addresseeId: number,
   ): Promise<FriendshipResponseDto> {
     const friendship = await this.friendshipsService.sendRequest(
       req.user.id,
       addresseeId,
+      {
+        actorUserId: req.user.id,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get('user-agent') ?? null,
+      },
     );
     return plainToInstance(FriendshipResponseDto, friendship, {
       excludeExtraneousValues: true,
@@ -57,22 +67,34 @@ export class FriendshipController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
   async respond(
-    @Request() req: any,
-    @Param('requesterId') requesterId: number,
+    @Request() req: AuthenticatedRequest,
+    @Param('requesterId', ParseIntPipe) requesterId: number,
     @Body() dto: UpdateFriendshipDto,
   ) {
     return this.friendshipsService.updateStatus(
       requesterId,
       req.user.id,
       dto.status,
+      {
+        actorUserId: req.user.id,
+        ipAddress: req.ip ?? null,
+        userAgent: req.get('user-agent') ?? null,
+      },
     );
   }
 
   @Delete(':friendId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
-  async deleteFriend(@Request() req: any, @Param('friendId') friendId: number) {
-    return this.friendshipsService.deleteFriend(req.user.id, friendId);
+  async deleteFriend(
+    @Request() req: AuthenticatedRequest,
+    @Param('friendId', ParseIntPipe) friendId: number,
+  ) {
+    return this.friendshipsService.deleteFriend(req.user.id, friendId, {
+      actorUserId: req.user.id,
+      ipAddress: req.ip ?? null,
+      userAgent: req.get('user-agent') ?? null,
+    });
   }
 
   @Get('my-friends')
