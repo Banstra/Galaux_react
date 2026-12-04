@@ -7,9 +7,11 @@ import { PostLikesEntity } from '../typeorm/entities/PostLikes.entity';
 import { PostImagesEntity } from '../typeorm/entities/PostImages.entity';
 import { UsersEntity } from '../typeorm/entities/Users.entity';
 import { ServerOwnersEntity } from '../typeorm/entities/ServerOwners.entity';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [
+    AuditModule,
     TypeOrmModule.forFeature([
       PostsEntity,
       PostLikesEntity,
